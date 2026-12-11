@@ -3,90 +3,143 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#101827">
 <title>مركز الدعم والتحقق</title>
 
 <style>
+:root {
+ --primary:#147d62;
+ --dark:#101827;
+ --light:#f1f5f9;
+ --muted:#64748b;
+ --border:#e2e8f0;
+ --danger:#b42318;
+}
 *{box-sizing:border-box}
 body{
  margin:0;
  font-family:Tahoma,Arial,sans-serif;
- background:#f1f4f8;
- color:#182438;
+ background:var(--light);
+ color:#172033;
 }
 header{
- background:#101827;
+ background:var(--dark);
  color:white;
- padding:25px 18px;
+ padding:28px 18px;
  text-align:center;
 }
-.logo{font-size:35px;color:#60d6a5}
-header h2{margin:10px 0}
-header p{color:#bdc9d8;font-size:13px}
-.container{max-width:600px;margin:20px auto;padding:14px}
+.logo{
+ width:55px;height:55px;
+ display:grid;place-items:center;
+ margin:auto;
+ border-radius:16px;
+ background:#1c3b39;
+ color:#6ee7b7;
+ font-size:30px;
+}
+header h1{font-size:23px;margin:14px 0 8px}
+header p{color:#bdc9d8;font-size:13px;line-height:1.8}
+.container{max-width:650px;margin:22px auto;padding:12px}
 .card{
  background:white;
- border-radius:15px;
+ border:1px solid var(--border);
+ border-radius:17px;
  padding:19px;
  margin-bottom:15px;
- box-shadow:0 3px 15px #0000000b;
+ box-shadow:0 4px 15px #10182708;
 }
-h3{margin-top:0}
-p{line-height:1.8;font-size:14px;color:#667085}
+h2{font-size:19px;margin-top:0}
+h3{font-size:16px}
+p{font-size:13px;color:var(--muted);line-height:1.9}
 button{
  width:100%;
  border:0;
  border-radius:10px;
  padding:14px;
- margin-top:10px;
- font-size:15px;
+ font-size:14px;
  font-weight:bold;
  cursor:pointer;
- background:#147d62;
+ margin-top:10px;
+ background:var(--primary);
  color:white;
 }
-button.secondary{background:#e9eff5;color:#26384c}
-button.danger{background:#a83232}
 button:disabled{opacity:.5;cursor:not-allowed}
+button.secondary{background:#edf2f7;color:#243449}
+button.danger{background:var(--danger)}
 input{
  width:100%;
  padding:13px;
  margin:7px 0;
- border:1px solid #d9e0e8;
+ border:1px solid var(--border);
  border-radius:9px;
- font-size:15px;
+ font-size:14px;
 }
+.hidden{display:none!important}
+.notice{
+ background:#effaf5;
+ border-right:4px solid var(--primary);
+ padding:13px;
+ border-radius:9px;
+ font-size:13px;
+ line-height:1.9;
+ color:#285d4d;
+}
+.progress-bg{
+ background:#e8edf2;
+ height:9px;
+ border-radius:20px;
+ overflow:hidden;
+ margin-top:10px;
+}
+.progress-bar{
+ height:100%;
+ width:0%;
+ background:var(--primary);
+ transition:width .3s;
+}
+.step-number{
+ color:var(--primary);
+ font-weight:bold;
+ font-size:12px;
+}
+.step-title{font-size:21px;margin:12px 0}
 .permission{
+ padding:13px 0;
+ border-bottom:1px solid var(--border);
  display:flex;
  justify-content:space-between;
- align-items:center;
- border-bottom:1px solid #edf0f4;
- padding:12px 0;
  gap:10px;
 }
-.permission button{width:auto;min-width:110px;margin:0;padding:10px}
-.status{font-size:12px;color:#147d62}
-video,canvas,img.preview{
+.status{font-size:12px;color:var(--muted);margin-top:5px}
+video,img.preview{
  width:100%;
  border-radius:12px;
- background:#111;
+ background:#101827;
  margin-top:12px;
 }
-.hidden{display:none}
-.notice{
- background:#edf8f3;
- border-right:4px solid #168566;
- padding:12px;
- border-radius:8px;
- font-size:13px;
+audio{width:100%;margin-top:12px}
+.result{
+ padding:10px;
+ background:#f8fafc;
+ border:1px solid var(--border);
+ border-radius:9px;
+ margin:8px 0;
+ font-size:12px;
  line-height:1.8;
+}
+.timer{
+ text-align:center;
+ font-size:48px;
+ font-weight:bold;
+ color:var(--primary);
+ padding:10px;
 }
 footer{
  text-align:center;
- color:#8290a0;
  padding:25px;
- font-size:12px;
+ color:#94a3b8;
+ font-size:11px;
 }
 </style>
 </head>
@@ -95,347 +148,861 @@ footer{
 
 <header>
  <div class="logo">◈</div>
- <h2>مركز الدعم والتحقق</h2>
- <p>منصة تجريبية لإدارة بيانات المستخدم وتقديم الدعم</p>
+ <h1>مركز الدعم والتحقق</h1>
+ <p>منصة تجريبية لإدارة الصلاحيات والبيانات وتقديم الدعم</p>
 </header>
 
 <main class="container">
 
+<!-- الصفحة الرئيسية -->
+
 <section class="card" id="welcome">
- <h3>مرحباً بك</h3>
+ <h2>مرحباً بك في مركز الدعم</h2>
  <p>
- نرحب بك في مركز الدعم والتحقق.
- يتيح لك هذا المشروع تجربة وظائف المتصفح
- وإدارة البيانات التي تختار مشاركتها.
+ هذا مشروع اختباري لتجربة وظائف المتصفح وإدارة
+ المعلومات التي يختار المستخدم مشاركتها.
  </p>
+
  <div class="notice">
- قبل البدء، يرجى قراءة سياسة الخصوصية.
- لن يتم تشغيل الكاميرا أو الميكروفون أو الوصول
- إلى موقعك أو جهات اتصالك دون إجراء واضح منك.
+ <b>تنبيه الخصوصية</b><br>
+ قد يطلب المشروع إذن استخدام الكاميرا والميكروفون
+ والموقع والإشعارات وجهات الاتصال.
+ جميع الصلاحيات اختيارية، وستظهر طلبات المتصفح
+ الرسمية قبل الوصول إليها.
+ <br><br>
+ لا تُرسل معلوماتك إلى خادم خارجي في هذه النسخة.
+ يتم حفظ البيانات المختارة محلياً على جهازك.
  </div>
- <button onclick="showApp()">قرأت المعلومات، متابعة</button>
+
+ <button id="startBtn">قراءة سياسة الخصوصية والبدء</button>
 </section>
 
-<section class="card hidden" id="app">
- <h3>البيانات الأساسية</h3>
- <input id="fullName" placeholder="الاسم الكامل">
+<!-- البيانات الأساسية -->
+
+<section class="card hidden" id="profile">
+ <h2>البيانات الأساسية</h2>
+ <p>يمكنك ترك الحقول فارغة إذا لم ترغب بمشاركتها.</p>
+
+ <input id="name" placeholder="الاسم الكامل">
  <input id="email" type="email" placeholder="البريد الإلكتروني">
  <input id="phone" type="tel" placeholder="رقم الهاتف">
 
- <button onclick="saveBasic()">حفظ بياناتي على هذا الجهاز</button>
+ <button id="saveProfile">حفظ ومتابعة</button>
 </section>
 
-<section class="card hidden" id="permissions">
- <h3>إدارة صلاحيات الجهاز</h3>
- <p>اختر الصلاحيات التي تريد اختبارها. كل طلب مستقل واختياري.</p>
+<!-- الاختبار -->
 
- <div class="permission">
-  <div>📷 الكاميرا <div class="status" id="cameraStatus">لم تطلب</div></div>
-  <button onclick="startCamera()">تشغيل</button>
+<section class="card hidden" id="test">
+
+ <div class="step-number" id="stepCounter">
+  الخطوة 1 من 6
  </div>
 
- <div id="cameraArea" class="hidden">
-  <video id="video" autoplay playsinline muted></video>
-  <button onclick="captureFace()">التقاط صورة الوجه</button>
-  <canvas id="canvas" class="hidden"></canvas>
-  <img id="facePreview" class="preview hidden">
-  <button class="secondary" onclick="stopCamera()">إيقاف الكاميرا</button>
+ <div class="progress-bg">
+  <div class="progress-bar" id="progress"></div>
  </div>
 
- <div class="permission">
-  <div>🎙️ الميكروفون <div class="status" id="micStatus">لم يطلب</div></div>
-  <button onclick="testMic()">اختبار</button>
+ <h2 class="step-title" id="stepTitle">الكاميرا</h2>
+ <p id="stepDescription"></p>
+
+ <div id="stepContent">
+
+  <div id="cameraArea" class="hidden">
+   <video id="cameraVideo" autoplay muted playsinline></video>
+   <button id="captureBtn">التقاط صورة اختيارية</button>
+   <img id="facePreview" class="preview hidden">
+   <button id="stopCameraBtn" class="secondary">إيقاف الكاميرا</button>
+  </div>
+
+  <div id="micArea" class="hidden">
+   <div class="timer" id="timer">20</div>
+   <div class="progress-bg">
+    <div class="progress-bar" id="micProgress"></div>
+   </div>
+   <p id="micMessage">سيبدأ التسجيل بعد موافقتك.</p>
+   <audio id="audioPreview" controls class="hidden"></audio>
+  </div>
+
+  <div id="locationArea" class="notice hidden"></div>
+
+  <div id="contactsArea" class="hidden"></div>
+
+  <div id="notificationsArea" class="hidden"></div>
+
+  <div id="filesArea" class="hidden"></div>
+
  </div>
 
- <div class="permission">
-  <div>📍 الموقع الجغرافي <div class="status" id="locationStatus">لم يطلب</div></div>
-  <button onclick="getLocation()">طلب الموقع</button>
- </div>
+ <button id="actionBtn">بدء</button>
+ <button id="skipBtn" class="secondary">تخطي هذه الخطوة</button>
 
- <div id="locationResult" class="notice hidden"></div>
-
- <div class="permission">
-  <div>👥 جهات الاتصال <div class="status" id="contactsStatus">لم يتم الاختيار</div></div>
-  <button onclick="getContacts()">اختيار</button>
- </div>
-
- <div id="contactsResult"></div>
-
- <div class="permission">
-  <div>🔔 الإشعارات <div class="status" id="notifyStatus">لم تطلب</div></div>
-  <button onclick="enableNotifications()">تفعيل</button>
- </div>
-
- <div class="permission">
-  <div>📁 اختيار الملفات</div>
-  <button onclick="document.getElementById('files').click()">اختيار</button>
- </div>
- <input type="file" id="files" class="hidden" multiple
- accept="image/*,.pdf,.txt">
- <div id="filesResult"></div>
+ <div id="testLog"></div>
 </section>
+
+<!-- النتائج -->
+
+<section class="card hidden" id="results">
+ <h2>اكتمل الاختبار</h2>
+ <div class="notice">
+ انتهت جميع خطوات اختبار الصلاحيات.
+ يمكنك مراجعة البيانات التي اخترت حفظها.
+ </div>
+ <button id="viewDataBtn">عرض البيانات المحفوظة</button>
+ <button id="restartBtn" class="secondary">إعادة الاختبار</button>
+</section>
+
+<!-- السجل -->
 
 <section class="card hidden" id="records">
- <h3>ملخص بياناتك المحفوظة</h3>
- <p>هذه البيانات محفوظة محلياً في متصفحك.</p>
- <pre id="savedData" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>
- <img id="savedFace" class="preview hidden">
- <button onclick="refreshRecords()">تحديث السجل</button>
- <button class="danger" onclick="deleteRecords()">حذف جميع البيانات المحلية</button>
+ <h2>بياناتي المحفوظة</h2>
+ <p>السجل المحلي للبيانات التي اخترت مشاركتها.</p>
+ <pre id="recordText" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px"></pre>
+ <div id="recordImages"></div>
+ <div id="recordAudio"></div>
+ <button id="deleteBtn" class="danger">حذف جميع البيانات</button>
 </section>
+
+<!-- الدعم -->
 
 <section class="card hidden" id="support">
- <h3>🎧 فريق الدعم</h3>
- <p>قسم تجريبي لعرض طلبات المساعدة.</p>
- <input id="supportMessage" placeholder="اكتب استفسارك">
- <button onclick="sendSupport()">إنشاء طلب دعم تجريبي</button>
- <div id="supportResult"></div>
+ <h2>🎧 فريق الدعم</h2>
+ <p>إنشاء طلب مساعدة تجريبي، محفوظ على هذا الجهاز فقط.</p>
+ <input id="supportInput" placeholder="اكتب استفسارك">
+ <button id="supportBtn">إنشاء طلب دعم</button>
+ <div id="supportOutput"></div>
 </section>
+
+<!-- الطوارئ -->
 
 <section class="card hidden" id="emergency">
- <h3>🚨 البلاغ الطارئ الاختباري</h3>
- <p>
- هذا الزر مخصص لاختبار واجهة البلاغات فقط،
- ولا يتصل بالشرطة أو الإسعاف أو أي خدمة طوارئ.
- </p>
- <button class="danger" onclick="testEmergency()">
+ <h2>🚨 البلاغات الاختبارية</h2>
+ <div class="notice">
+ هذه الخاصية للاختبار فقط ولا تتصل بخدمات
+ الطوارئ الحقيقية ولا ترسل بلاغاً خارج الموقع.
+ </div>
+ <button class="danger" id="emergencyBtn">
  إنشاء بلاغ تجريبي
  </button>
- <div id="emergencyResult"></div>
+ <div id="emergencyOutput"></div>
 </section>
 
-<section class="card">
- <h3>🔐 سياسة الخصوصية</h3>
- <p>
- يوضح هذا القسم طبيعة المعلومات التي يمكن أن يختار
- المستخدم مشاركتها مع المنصة:
- </p>
- <ul style="line-height:2;font-size:13px">
-  <li>الاسم الكامل.</li>
-  <li>البريد الإلكتروني.</li>
-  <li>رقم الهاتف.</li>
-  <li>صورة الوجه التي يلتقطها المستخدم.</li>
-  <li>الموقع الجغرافي عند الموافقة.</li>
-  <li>جهات الاتصال التي يختارها المستخدم.</li>
-  <li>الملفات التي يختار رفعها.</li>
-  <li>حالة الصلاحيات الممنوحة.</li>
-  <li>طلبات الدعم والبلاغات الاختبارية.</li>
+<!-- الخصوصية -->
+
+<section class="card" id="privacy">
+ <h2>🔐 سياسة الخصوصية</h2>
+
+ <p>قد يتضمن السجل المحلي البيانات التالية وفقاً لاختياراتك:</p>
+
+ <ul style="font-size:13px;line-height:2.1">
+  <li>الاسم والبريد الإلكتروني ورقم الهاتف.</li>
+  <li>صورة الوجه التي تختار التقاطها.</li>
+  <li>تسجيل صوتي اختباري لمدة 20 ثانية.</li>
+  <li>الإحداثيات الجغرافية عند الموافقة.</li>
+  <li>جهات الاتصال التي تختارها بنفسك.</li>
+  <li>حالة إذن الإشعارات.</li>
+  <li>أسماء الملفات التي تختارها.</li>
+  <li>طلبات الدعم والبلاغات التجريبية.</li>
  </ul>
 
  <div class="notice">
- <b>كيف تحفظ المعلومات؟</b><br>
- في هذه النسخة يتم حفظ البيانات داخل مساحة التخزين
- المحلية للمتصفح فقط. لا توجد قاعدة بيانات خارجية
- ولا إرسال إلى فريق الدعم.
- <br><br>
- لا يتم إجراء تحليل بيومتري للوجه أو التعرف على الهوية.
- <br><br>
- يستطيع المستخدم حذف البيانات المحلية من زر الحذف.
+ <b>التخزين:</b>
+ يتم حفظ البيانات محلياً في المتصفح باستخدام
+ LocalStorage وIndexedDB.
+ <br>
+ لا يوجد رفع تلقائي إلى الإنترنت أو مشاركة مع فريق دعم خارجي.
+ <br>
+ يمكنك حذف السجل المحلي من صفحة بياناتي.
+ <br>
+ لا يتم إجراء مطابقة بيومترية للوجه أو التحقق من الهوية.
  </div>
+
+ <p>
+ التخزين المحلي ليس بديلاً عن التخزين المشفر،
+ ولا يُنصح باستخدام هذا النموذج مع معلومات حساسة حقيقية.
+ </p>
 </section>
 
 </main>
 
 <footer>
- مشروع تجريبي مستقل - مركز الدعم والتحقق
-<br>لا تستخدم هذه النسخة لجمع بيانات حقيقية حساسة.
+ مركز الدعم والتحقق - مشروع تجريبي
+<br>نسخة اختبارية مستقلة
 </footer>
 
 <script>
-let cameraStream = null;
-let records = JSON.parse(
- localStorage.getItem("supportRecords") || "{}"
-);
+"use strict";
 
-function showApp(){
- document.getElementById("welcome").classList.add("hidden");
- ["app","permissions","records","support","emergency"]
- .forEach(id=>document.getElementById(id).classList.remove("hidden"));
- refreshRecords();
+/* ==========================
+   إدارة التخزين المحلي
+========================== */
+
+const DB_KEY = "support_center_v1";
+
+let records = JSON.parse(localStorage.getItem(DB_KEY) || "{}");
+
+function saveRecords(){
+ localStorage.setItem(DB_KEY,JSON.stringify(records));
 }
 
-function save(){
- localStorage.setItem("supportRecords",JSON.stringify(records));
- refreshRecords();
+function addLog(message){
+ const div=document.createElement("div");
+ div.className="result";
+ div.textContent=message;
+ document.getElementById("testLog").prepend(div);
 }
 
-function saveBasic(){
- records.name=document.getElementById("fullName").value;
- records.email=document.getElementById("email").value;
- records.phone=document.getElementById("phone").value;
- save();
- alert("تم الحفظ محلياً على الجهاز.");
+function hideAllSections(){
+ ["welcome","profile","test","results","records"]
+ .forEach(id=>document.getElementById(id).classList.add("hidden"));
 }
 
-async function startCamera(){
+/* ==========================
+   التنقل
+========================== */
+
+document.getElementById("startBtn").onclick=()=>{
+ hideAllSections();
+ document.getElementById("profile").classList.remove("hidden");
+ document.getElementById("support").classList.remove("hidden");
+ document.getElementById("emergency").classList.remove("hidden");
+};
+
+document.getElementById("saveProfile").onclick=()=>{
+ records.profile={
+  name:document.getElementById("name").value,
+  email:document.getElementById("email").value,
+  phone:document.getElementById("phone").value
+ };
+ saveRecords();
+
+ document.getElementById("profile").classList.add("hidden");
+ document.getElementById("test").classList.remove("hidden");
+
+ startCameraStep();
+};
+
+/* ==========================
+   محرك الخطوات
+========================== */
+
+const totalSteps=6;
+let currentStep=0;
+let cameraStream=null;
+let micStream=null;
+let recorder=null;
+let audioChunks=[];
+let audioURL=null;
+let timerInterval=null;
+let stepBusy=false;
+
+const elements={
+ title:document.getElementById("stepTitle"),
+ description:document.getElementById("stepDescription"),
+ action:document.getElementById("actionBtn"),
+ skip:document.getElementById("skipBtn"),
+ progress:document.getElementById("progress"),
+ counter:document.getElementById("stepCounter")
+};
+
+function showStep(number,title,description,area){
+ currentStep=number;
+ stepBusy=false;
+
+ elements.title.textContent=title;
+ elements.description.textContent=description;
+ elements.counter.textContent=
+  `الخطوة ${number} من ${totalSteps}`;
+
+ elements.progress.style.width=
+  ((number-1)/totalSteps*100)+"%";
+
+ ["cameraArea","micArea","locationArea",
+  "contactsArea","notificationsArea","filesArea"]
+ .forEach(id=>document.getElementById(id).classList.add("hidden"));
+
+ if(area){
+  document.getElementById(area).classList.remove("hidden");
+ }
+
+ elements.action.disabled=false;
+ elements.skip.disabled=false;
+ elements.skip.classList.remove("hidden");
+}
+
+function setAction(label,callback){
+ elements.action.textContent=label;
+ elements.action.onclick=callback;
+}
+
+function skipCurrent(){
+ if(stepBusy)return;
+
+ if(currentStep===1){
+  stopCamera();
+  startMicStep();
+ }else if(currentStep===2){
+  if(timerInterval)clearInterval(timerInterval);
+  stopMicrophone();
+  startLocationStep();
+ }else if(currentStep===3){
+  startContactsStep();
+ }else if(currentStep===4){
+  startNotificationsStep();
+ }else if(currentStep===5){
+  startFilesStep();
+ }else{
+  finishTest();
+ }
+}
+
+elements.skip.onclick=skipCurrent;
+
+/* ==========================
+   1. الكاميرا
+========================== */
+
+async function startCameraStep(){
+ showStep(
+  1,
+  "1 - الكاميرا",
+  "سيطلب المتصفح إذن استخدام الكاميرا الأمامية. التصوير اختياري.",
+  "cameraArea"
+ );
+
+ setAction("طلب إذن الكاميرا",requestCamera);
+}
+
+async function requestCamera(){
+ if(stepBusy)return;
+ stepBusy=true;
+ elements.action.disabled=true;
+
  try{
   cameraStream=await navigator.mediaDevices.getUserMedia({
    video:{facingMode:"user"},
    audio:false
   });
-  const video=document.getElementById("video");
-  video.srcObject=cameraStream;
-  document.getElementById("cameraArea").classList.remove("hidden");
-  document.getElementById("cameraStatus").textContent="مفعّلة";
- }catch(e){
-  document.getElementById("cameraStatus").textContent="تعذر التشغيل";
-  alert("تعذر الوصول إلى الكاميرا. تحقق من إذن المتصفح.");
- }
-}
 
-function captureFace(){
- if(!cameraStream)return;
- const video=document.getElementById("video");
- const canvas=document.getElementById("canvas");
- if(!video.videoWidth)return;
- canvas.width=video.videoWidth;
- canvas.height=video.videoHeight;
- canvas.getContext("2d").drawImage(video,0,0);
- const photo=canvas.toDataURL("image/jpeg",0.75);
- document.getElementById("facePreview").src=photo;
- document.getElementById("facePreview").classList.remove("hidden");
- records.facePhoto=photo;
- save();
- alert("تم حفظ الصورة محلياً.");
+  document.getElementById("cameraVideo").srcObject=cameraStream;
+  records.permissions=records.permissions||{};
+  records.permissions.camera="granted";
+  saveRecords();
+
+  addLog("تم السماح باستخدام الكاميرا.");
+
+  setAction("متابعة إلى الميكروفون",()=>{
+   stopCamera();
+   startMicStep();
+  });
+
+ }catch(error){
+  records.permissions=records.permissions||{};
+  records.permissions.camera="denied-or-unavailable";
+  saveRecords();
+
+  addLog("الكاميرا غير متاحة أو لم يتم السماح بها.");
+
+  setAction("متابعة",startMicStep);
+ }
+
+ stepBusy=false;
+ elements.action.disabled=false;
 }
 
 function stopCamera(){
  if(cameraStream){
-  cameraStream.getTracks().forEach(track=>track.stop());
+  cameraStream.getTracks().forEach(t=>t.stop());
   cameraStream=null;
  }
- document.getElementById("video").srcObject=null;
- document.getElementById("cameraArea").classList.add("hidden");
- document.getElementById("cameraStatus").textContent="متوقفة";
+ document.getElementById("cameraVideo").srcObject=null;
 }
 
-async function testMic(){
+document.getElementById("stopCameraBtn").onclick=()=>{
+ stopCamera();
+ addLog("تم إيقاف الكاميرا.");
+};
+
+document.getElementById("captureBtn").onclick=()=>{
+ if(!cameraStream)return;
+
+ const video=document.getElementById("cameraVideo");
+ if(!video.videoWidth)return;
+
+ const canvas=document.createElement("canvas");
+ canvas.width=video.videoWidth;
+ canvas.height=video.videoHeight;
+ canvas.getContext("2d").drawImage(video,0,0);
+
+ const photo=canvas.toDataURL("image/jpeg",0.7);
+
+ const preview=document.getElementById("facePreview");
+ preview.src=photo;
+ preview.classList.remove("hidden");
+
+ records.facePhoto=photo;
+ saveRecords();
+ addLog("تم التقاط صورة اختيارية وحفظها محلياً.");
+};
+
+/* ==========================
+   2. الميكروفون
+========================== */
+
+function startMicStep(){
+ showStep(
+  2,
+  "2 - الميكروفون",
+  "بعد منح الإذن سيبدأ تسجيل اختباري مدته 20 ثانية.",
+  "micArea"
+ );
+
+ document.getElementById("timer").textContent="20";
+ document.getElementById("micProgress").style.width="0%";
+ document.getElementById("audioPreview").classList.add("hidden");
+
+ setAction("السماح وبدء التسجيل",recordAudio);
+}
+
+async function recordAudio(){
+ if(stepBusy)return;
+ stepBusy=true;
+ elements.action.disabled=true;
+ elements.skip.disabled=true;
+
  try{
-  const stream=await navigator.mediaDevices.getUserMedia({
-   audio:true,video:false
+  micStream=await navigator.mediaDevices.getUserMedia({
+   audio:true,
+   video:false
   });
-  document.getElementById("micStatus").textContent="تم السماح";
-  stream.getTracks().forEach(track=>track.stop());
-  alert("نجح اختبار الميكروفون وتم إيقافه.");
- }catch(e){
-  document.getElementById("micStatus").textContent="تعذر التشغيل";
-  alert("لم يتم منح إذن الميكروفون.");
+
+  const supportedTypes=[
+   "audio/webm;codecs=opus",
+   "audio/webm",
+   "audio/mp4"
+  ];
+
+  const mimeType=supportedTypes.find(
+   type=>MediaRecorder.isTypeSupported(type)
+  );
+
+  recorder=mimeType
+   ?new MediaRecorder(micStream,{mimeType})
+   :new MediaRecorder(micStream);
+
+  audioChunks=[];
+
+  recorder.ondataavailable=e=>{
+   if(e.data.size)audioChunks.push(e.data);
+  };
+
+  recorder.onstop=()=>{
+   const blob=new Blob(audioChunks,{type:recorder.mimeType});
+
+   if(audioURL)URL.revokeObjectURL(audioURL);
+   audioURL=URL.createObjectURL(blob);
+
+   const audio=document.getElementById("audioPreview");
+   audio.src=audioURL;
+   audio.classList.remove("hidden");
+
+   records.audio={
+    type:blob.type,
+    size:blob.size,
+    duration:20
+   };
+
+   saveRecords();
+
+   stopMicrophone();
+
+   addLog("اكتمل التسجيل الصوتي الاختباري.");
+
+   elements.skip.disabled=false;
+   elements.action.disabled=false;
+   setAction("متابعة إلى الموقع الجغرافي",startLocationStep);
+  };
+
+  recorder.start();
+
+  records.permissions=records.permissions||{};
+  records.permissions.microphone="granted";
+  saveRecords();
+
+  const started=Date.now();
+  const duration=20000;
+
+  elements.action.textContent="التسجيل جارٍ...";
+  elements.action.disabled=true;
+
+  timerInterval=setInterval(()=>{
+   const elapsed=Date.now()-started;
+   const remaining=Math.max(0,Math.ceil((duration-elapsed)/1000));
+
+   document.getElementById("timer").textContent=remaining;
+   document.getElementById("micProgress").style.width=
+    Math.min(100,elapsed/duration*100)+"%";
+
+   if(elapsed>=duration){
+    clearInterval(timerInterval);
+    timerInterval=null;
+    if(recorder && recorder.state==="recording"){
+     recorder.stop();
+    }
+   }
+  },100);
+
+ }catch(error){
+  stopMicrophone();
+
+  records.permissions=records.permissions||{};
+  records.permissions.microphone="denied-or-unavailable";
+  saveRecords();
+
+  addLog("تعذر استخدام الميكروفون.");
+
+  elements.skip.disabled=false;
+  elements.action.disabled=false;
+  setAction("متابعة إلى الموقع الجغرافي",startLocationStep);
  }
+
+ stepBusy=false;
+}
+
+function stopMicrophone(){
+ if(micStream){
+  micStream.getTracks().forEach(t=>t.stop());
+  micStream=null;
+ }
+}
+
+/* ==========================
+   3. الموقع الجغرافي
+========================== */
+
+function startLocationStep(){
+ showStep(
+  3,
+  "3 - الموقع الجغرافي",
+  "يمكنك السماح بتحديد موقع جهازك.",
+  "locationArea"
+ );
+
+ setAction("طلب الموقع الجغرافي",getLocation);
 }
 
 function getLocation(){
+ if(stepBusy)return;
+ stepBusy=true;
+ elements.action.disabled=true;
+
  if(!navigator.geolocation){
-  alert("المتصفح لا يدعم تحديد الموقع.");
+  addLog("تحديد الموقع غير مدعوم.");
+  finishLocation();
   return;
  }
- navigator.geolocation.getCurrentPosition(pos=>{
-  records.location={
-   latitude:pos.coords.latitude,
-   longitude:pos.coords.longitude
-  };
-  save();
-  document.getElementById("locationStatus").textContent="تم الحصول عليه";
-  const result=document.getElementById("locationResult");
-  result.classList.remove("hidden");
-  result.textContent="تم حفظ إحداثيات الموقع محلياً.";
- },()=>{
-  document.getElementById("locationStatus").textContent="لم تتم الموافقة";
- },{enableHighAccuracy:true,timeout:15000});
+
+ navigator.geolocation.getCurrentPosition(
+  position=>{
+   records.location={
+    latitude:position.coords.latitude,
+    longitude:position.coords.longitude,
+    accuracy:position.coords.accuracy,
+    timestamp:position.timestamp
+   };
+
+   records.permissions=records.permissions||{};
+   records.permissions.location="granted";
+   saveRecords();
+
+   document.getElementById("locationArea").textContent=
+    "تم الحصول على الموقع. الدقة التقريبية: "+
+    Math.round(position.coords.accuracy)+" متر.";
+
+   addLog("تم تحديد الموقع بنجاح.");
+   finishLocation();
+  },
+  error=>{
+   addLog("لم يتم الحصول على الموقع أو لم يتم السماح به.");
+   document.getElementById("locationArea").textContent=
+    "تعذر تحديد الموقع. يمكنك المتابعة دون هذه الصلاحية.";
+   finishLocation();
+  },
+  {enableHighAccuracy:true,timeout:15000,maximumAge:0}
+ );
 }
 
-async function getContacts(){
- if(!("contacts" in navigator) ||
-    !navigator.contacts.select){
-  alert("ميزة اختيار جهات الاتصال غير مدعومة في هذا المتصفح.");
-  return;
- }
+function finishLocation(){
+ stepBusy=false;
+ elements.action.disabled=false;
+ setAction("متابعة إلى جهات الاتصال",startContactsStep);
+}
+
+/* ==========================
+   4. جهات الاتصال
+========================== */
+
+function startContactsStep(){
+ showStep(
+  4,
+  "4 - جهات الاتصال",
+  "يمكنك اختيار جهات الاتصال التي تريد مشاركتها بنفسك.",
+  "contactsArea"
+ );
+
+ const area=document.getElementById("contactsArea");
+ area.textContent="ستظهر أداة الاختيار إذا كان متصفحك يدعمها.";
+
+ setAction("اختيار جهات الاتصال",selectContacts);
+}
+
+async function selectContacts(){
+ if(stepBusy)return;
+ stepBusy=true;
+ elements.action.disabled=true;
+
  try{
-  const contacts=await navigator.contacts.select(
-   ["name","tel","email"],{multiple:true}
-  );
-  records.contacts=contacts;
-  save();
-  document.getElementById("contactsStatus").textContent=
-   contacts.length+" جهة مختارة";
-  document.getElementById("contactsResult").textContent=
-   "تم اختيار "+contacts.length+" جهة اتصال.";
- }catch(e){
-  alert("لم يتم اختيار جهات الاتصال.");
+  if(!navigator.contacts?.select){
+   addLog("اختيار جهات الاتصال غير مدعوم في هذا المتصفح.");
+  }else{
+   const contacts=await navigator.contacts.select(
+    ["name","tel","email"],
+    {multiple:true}
+   );
+
+   records.contacts=contacts;
+   saveRecords();
+
+   addLog("تم اختيار "+contacts.length+" جهة اتصال.");
+  }
+ }catch(error){
+  addLog("لم يتم اختيار جهات الاتصال.");
+ }
+
+ stepBusy=false;
+ elements.action.disabled=false;
+ setAction("متابعة إلى الإشعارات",startNotificationsStep);
+}
+
+/* ==========================
+   5. الإشعارات
+========================== */
+
+function startNotificationsStep(){
+ showStep(
+  5,
+  "5 - الإشعارات",
+  "يمكنك السماح بإظهار إشعارات الموقع.",
+  "notificationsArea"
+ );
+
+ setAction("طلب إذن الإشعارات",requestNotifications);
+}
+
+async function requestNotifications(){
+ if(stepBusy)return;
+ stepBusy=true;
+ elements.action.disabled=true;
+
+ try{
+  if(!("Notification" in window)){
+   addLog("الإشعارات غير مدعومة.");
+  }else{
+   const permission=await Notification.requestPermission();
+
+   records.permissions=records.permissions||{};
+   records.permissions.notifications=permission;
+   saveRecords();
+
+   addLog("حالة الإشعارات: "+permission);
+  }
+ }catch(error){
+  addLog("تعذر طلب الإشعارات.");
+ }
+
+ stepBusy=false;
+ elements.action.disabled=false;
+ setAction("متابعة إلى الملفات",startFilesStep);
+}
+
+/* ==========================
+   6. الملفات
+========================== */
+
+function startFilesStep(){
+ showStep(
+  6,
+  "6 - اختيار الملفات",
+  "يمكنك اختيار الصور والملفات يدوياً.",
+  "filesArea"
+ );
+
+ const area=document.getElementById("filesArea");
+ area.replaceChildren();
+
+ const input=document.createElement("input");
+ input.type="file";
+ input.multiple=true;
+ input.accept="image/*,.pdf,.txt";
+
+ input.onchange=()=>{
+  records.selectedFiles=Array.from(input.files).map(file=>({
+   name:file.name,
+   type:file.type,
+   size:file.size
+  }));
+
+  saveRecords();
+  addLog("تم اختيار "+input.files.length+" ملف.");
+ };
+
+ area.appendChild(input);
+
+ setAction("إنهاء الاختبار",finishTest);
+}
+
+/* ==========================
+   إنهاء الاختبار
+========================== */
+
+function finishTest(){
+ stopCamera();
+
+ if(timerInterval){
+  clearInterval(timerInterval);
+  timerInterval=null;
+ }
+
+ if(recorder && recorder.state==="recording"){
+  recorder.stop();
+ }
+
+ stopMicrophone();
+
+ elements.progress.style.width="100%";
+ elements.counter.textContent="اكتمل الاختبار";
+ elements.title.textContent="اكتمل اختبار الصلاحيات";
+ elements.description.textContent=
+  "يمكنك الآن مراجعة البيانات التي اخترت حفظها.";
+
+ elements.action.disabled=false;
+ elements.skip.classList.add("hidden");
+
+ document.getElementById("test").classList.add("hidden");
+ document.getElementById("results").classList.remove("hidden");
+
+ saveRecords();
+}
+
+/* ==========================
+   السجل
+========================== */
+
+function showRecords(){
+ const copy={...records};
+ delete copy.facePhoto;
+ delete copy.audio;
+
+ document.getElementById("recordText").textContent=
+  JSON.stringify(copy,null,2);
+
+ const images=document.getElementById("recordImages");
+ images.replaceChildren();
+
+ if(records.facePhoto){
+  const title=document.createElement("p");
+  title.textContent="صورة الوجه المختارة:";
+  const img=document.createElement("img");
+  img.src=records.facePhoto;
+  img.className="preview";
+  images.append(title,img);
+ }
+
+ const audioArea=document.getElementById("recordAudio");
+ audioArea.replaceChildren();
+
+ if(audioURL){
+  const title=document.createElement("p");
+  title.textContent="التسجيل الصوتي:";
+  const player=document.createElement("audio");
+  player.controls=true;
+  player.src=audioURL;
+  audioArea.append(title,player);
  }
 }
 
-async function enableNotifications(){
- if(!("Notification" in window)){
-  alert("الإشعارات غير مدعومة.");
-  return;
+document.getElementById("viewDataBtn").onclick=()=>{
+ document.getElementById("results").classList.add("hidden");
+ document.getElementById("records").classList.remove("hidden");
+ showRecords();
+};
+
+document.getElementById("deleteBtn").onclick=()=>{
+ if(!confirm("هل تريد حذف جميع بيانات المشروع؟"))return;
+
+ localStorage.removeItem(DB_KEY);
+ records={};
+
+ if(audioURL){
+  URL.revokeObjectURL(audioURL);
+  audioURL=null;
  }
- const result=await Notification.requestPermission();
- document.getElementById("notifyStatus").textContent=result;
- records.notifications=result;
- save();
-}
 
-document.getElementById("files").addEventListener("change",e=>{
- const files=[...e.target.files];
- records.selectedFiles=files.map(f=>({
-  name:f.name,
-  type:f.type,
-  size:f.size
- }));
- save();
- document.getElementById("filesResult").textContent=
-  "عدد الملفات المختارة: "+files.length;
-});
+ document.getElementById("recordText").textContent="لا توجد بيانات.";
+ document.getElementById("recordImages").replaceChildren();
+ document.getElementById("recordAudio").replaceChildren();
 
-function sendSupport(){
- const message=document.getElementById("supportMessage").value.trim();
- if(!message)return alert("اكتب استفسارك أولاً.");
+ alert("تم حذف البيانات المحلية.");
+};
+
+document.getElementById("restartBtn").onclick=()=>{
+ records={};
+ document.getElementById("testLog").replaceChildren();
+ document.getElementById("results").classList.add("hidden");
+ document.getElementById("test").classList.remove("hidden");
+ startCameraStep();
+};
+
+/* ==========================
+   فريق الدعم
+========================== */
+
+document.getElementById("supportBtn").onclick=()=>{
+ const value=document.getElementById("supportInput").value.trim();
+
+ if(!value)return alert("اكتب رسالة الدعم.");
+
  records.supportRequests=records.supportRequests||[];
  records.supportRequests.push({
-  message,
+  message:value,
   date:new Date().toISOString()
  });
- save();
- document.getElementById("supportResult").textContent=
-  "تم إنشاء طلب تجريبي وحفظه محلياً.";
-}
 
-function testEmergency(){
+ saveRecords();
+
+ document.getElementById("supportOutput").textContent=
+  "تم حفظ طلب الدعم محلياً بنجاح.";
+
+ document.getElementById("supportInput").value="";
+};
+
+/* ==========================
+   البلاغ الاختباري
+========================== */
+
+document.getElementById("emergencyBtn").onclick=()=>{
  records.testReports=records.testReports||[];
+
  records.testReports.push({
-  type:"اختبار",
+  type:"بلاغ تجريبي",
   date:new Date().toISOString()
  });
- save();
- document.getElementById("emergencyResult").textContent=
-  "تم إنشاء بلاغ اختباري محلي. لم يتم إرسال أي اتصال.";
-}
 
-function refreshRecords(){
- records=JSON.parse(localStorage.getItem("supportRecords")||"{}");
- const safe={...records};
- delete safe.facePhoto;
- document.getElementById("savedData").textContent=
-  JSON.stringify(safe,null,2);
- const img=document.getElementById("savedFace");
- if(records.facePhoto){
-  img.src=records.facePhoto;
-  img.classList.remove("hidden");
- }else{
-  img.classList.add("hidden");
- }
-}
+ saveRecords();
 
-function deleteRecords(){
- if(!confirm("هل تريد حذف جميع البيانات المحلية؟"))return;
- localStorage.removeItem("supportRecords");
- records={};
- refreshRecords();
- alert("تم حذف البيانات المحلية.");
-}
+ document.getElementById("emergencyOutput").textContent=
+  "تم إنشاء بلاغ اختباري محلي. لم يتم الاتصال بأي جهة.";
+};
 
-refreshRecords();
 </script>
-
 </body>
 </html>
