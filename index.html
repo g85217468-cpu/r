@@ -61,45 +61,31 @@
     color: var(--muted);
     font-size: .93rem;
   }
-  .notice.warn { border-right-color: var(--err); color: var(--err); }
 
-  .modes {
+  .launch {
     margin-top: 26px;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 6px;
-    padding: 6px;
+    padding: 22px;
     background: var(--surface);
     border: 1px solid var(--line);
     border-radius: 14px;
+    text-align: center;
   }
-  .mode {
+  .launch p { color: var(--muted); font-size: .93rem; margin-bottom: 14px; }
+  .btn-main {
     font: inherit;
-    font-weight: 600;
-    padding: 12px 10px;
+    font-weight: 700;
+    font-size: 1.05rem;
+    padding: 16px 28px;
+    border-radius: 10px;
     border: 0;
-    border-radius: 9px;
-    background: transparent;
-    color: var(--muted);
+    background: var(--accent);
+    color: #fff;
     cursor: pointer;
+    width: 100%;
+    max-width: 360px;
   }
-  .mode small { display: block; font-weight: 400; font-size: .8rem; line-height: 1.5; }
-  .mode[aria-pressed="true"] { background: var(--accent); color: #fff; }
-  .mode[aria-pressed="true"] small { color: #E0F4F6; }
-
-  .auto-panel {
-    margin-top: 14px;
-    padding: 16px;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-    align-items: center;
-    justify-content: space-between;
-  }
-  .auto-panel p { color: var(--muted); font-size: .93rem; flex: 1 1 260px; }
+  .btn-main[data-running="true"] { background: var(--err); }
+  .btn-main:focus-visible { outline: 3px solid var(--run); outline-offset: 2px; }
 
   .steps { margin-top: 28px; }
   .step { display: grid; grid-template-columns: 46px 1fr; gap: 14px; }
@@ -142,26 +128,18 @@
   .msg { margin-top: 8px; font-size: .94rem; min-height: 1.6em; }
   .step[data-state="err"] .msg { color: var(--err); }
 
-  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
   .btn {
     font: inherit;
     font-weight: 600;
-    font-size: .95rem;
-    padding: 9px 18px;
+    font-size: .85rem;
+    padding: 4px 12px;
     border-radius: 8px;
     border: 1.5px solid var(--accent);
-    background: var(--accent);
-    color: #fff;
+    background: transparent;
+    color: var(--accent-dark);
     cursor: pointer;
     text-decoration: none;
     display: inline-block;
-  }
-  .btn.ghost { background: transparent; color: var(--accent-dark); }
-  .btn.small { padding: 4px 12px; font-size: .85rem; }
-  .btn:disabled { opacity: .45; cursor: not-allowed; }
-  .btn:focus-visible, .mode:focus-visible, a:focus-visible {
-    outline: 3px solid var(--run);
-    outline-offset: 2px;
   }
 
   .stage {
@@ -183,7 +161,7 @@
   }
 
   .shots { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 12px; }
-  .shot { width: 200px; }
+  .shot { width: 200px; margin: 0; }
   .shot img { width: 100%; border-radius: 8px; display: block; border: 1px solid var(--line); }
   .shot .btn { margin-top: 6px; }
 
@@ -213,10 +191,6 @@
   #map { height: 320px; margin-top: 12px; border-radius: var(--radius); border: 1px solid var(--line); direction: ltr; }
   .maplink { display: inline-block; margin-top: 8px; font-size: .9rem; color: var(--accent-dark); }
 
-  .privacy { margin-top: 8px; font-size: .85rem; color: var(--muted); }
-
-  body[data-mode="auto"] .manual-only { display: none; }
-  body[data-mode="manual"] .auto-only { display: none; }
   [hidden] { display: none !important; }
 
   @media (prefers-reduced-motion: reduce) {
@@ -229,25 +203,17 @@
   }
 </style>
 </head>
-<body data-mode="manual">
+<body>
 <main>
   <h1>فحص صلاحيات الجهاز</h1>
-  <p class="lead">تطلب هذه الصفحة ثلاث صلاحيات بالترتيب: الكاميرا الأمامية، ثم الميكروفون، ثم الموقع الجغرافي. في كل خطوة يظهر لك المتصفح نافذة طلب الإذن، ولك أن توافق أو ترفض.</p>
+  <p class="lead">زر واحد ينفّذ الفحص الثلاثي بالترتيب: الكاميرا الأمامية، ثم الميكروفون، ثم الموقع الجغرافي. يظهر لك المتصفح نافذة طلب إذن قبل كل صلاحية، ولك أن توافق أو ترفض.</p>
 
   <p class="notice" id="secureWarn" hidden>الكاميرا والميكروفون والموقع لا تعمل إلا في صفحة مفتوحة عبر HTTPS أو عبر localhost. افتح الصفحة من أحد العنوانين وأعد المحاولة.</p>
-  <p class="notice">تبقى الصور والتسجيل والموقع على جهازك ولا تُرسل إلى أي جهة. عند عرض الخريطة يطلب المتصفح مربعات الخريطة من OpenStreetMap، وهذا يكشف لهم المنطقة التقريبية المعروضة.</p>
+  <p class="notice">تبقى الصور والتسجيل والموقع على جهازك ولا تُرسل إلى أي جهة. عند عرض الخريطة يطلب المتصفح مربعات الخريطة من OpenStreetMap، وهذا يكشف لهم المنطقة التقريبية المعروضة. إذا سبق أن رفضت إذن الموقع من هذا الموقع، يوقف المتصفح نفسه ظهور نافذة الإذن ويطلب تفعيله يدوياً من إعدادات الموقع بجانب شريط العنوان؛ هذا تصرف من المتصفح نفسه ولا تملك الصفحة طريقة لتجاوزه.</p>
 
-  <div class="modes" role="group" aria-label="طريقة العرض">
-    <button class="mode" id="modeAuto" type="button" aria-pressed="false">العرض التلقائي<small>تنتقل الصفحة بين الصلاحيات واحدة تلو الأخرى</small></button>
-    <button class="mode" id="modeManual" type="button" aria-pressed="true">العرض اليدوي<small>تنفّذ كل خطوة بنفسك</small></button>
-  </div>
-
-  <div class="auto-panel auto-only">
-    <p>بعد الضغط على «ابدأ» تطلب الصفحة الصلاحيات واحدة تلو الأخرى. يمكنك الإيقاف في أي وقت.</p>
-    <div class="actions" style="margin:0">
-      <button class="btn" id="autoStart" type="button">ابدأ العرض التلقائي</button>
-      <button class="btn ghost" id="autoStop" type="button" hidden>إيقاف</button>
-    </div>
+  <div class="launch">
+    <p>اضغط الزر لبدء الفحص الثلاثي فوراً.</p>
+    <button class="btn-main" id="btnRun" type="button" data-running="false">ابدأ الفحص السريع</button>
   </div>
 
   <div class="steps">
@@ -261,10 +227,6 @@
           <video id="video" playsinline muted autoplay></video>
           <div class="count" id="count" aria-hidden="true"></div>
         </div>
-        <div class="actions manual-only">
-          <button class="btn" id="btnCamOpen" type="button">فتح الكاميرا الأمامية</button>
-          <button class="btn" id="btnShot" type="button" disabled>التقاط صورة</button>
-        </div>
         <div class="shots" id="shots"></div>
       </div>
     </section>
@@ -276,9 +238,6 @@
         <p class="desc">يُسجَّل الصوت لمدة 5 ثوانٍ، ثم يمكنك الاستماع إليه وحفظه.</p>
         <p class="msg" id="msg-mic" role="status" aria-live="polite"></p>
         <div class="meter" id="meter" hidden><i id="meterBar"></i></div>
-        <div class="actions manual-only">
-          <button class="btn" id="btnRec" type="button">تسجيل 5 ثوانٍ</button>
-        </div>
         <div class="clip" id="clip" hidden></div>
       </div>
     </section>
@@ -289,9 +248,6 @@
         <div class="head"><h2>الموقع الجغرافي</h2><span class="chip" id="chip-geo">بانتظار البدء</span></div>
         <p class="desc">تحاول الصفحة الحصول على أعلى دقة ممكنة لمدة تصل إلى 12 ثانية، ثم تعرض أفضل نتيجة على الخريطة.</p>
         <p class="msg" id="msg-geo" role="status" aria-live="polite"></p>
-        <div class="actions manual-only">
-          <button class="btn" id="btnLoc" type="button">تحديد موقعي</button>
-        </div>
         <div id="geoOut" hidden>
           <div class="coords">
             <div><b>خط العرض</b><span id="vLat">–</span></div>
@@ -363,13 +319,6 @@
     camStream = null;
     video.srcObject = null;
     $('camStage').hidden = true;
-    $('btnShot').disabled = true;
-  }
-
-  function updateShotButton() {
-    const b = $('btnShot');
-    b.textContent = `التقاط صورة (${Math.min(photos.length + 1, 2)} من 2)`;
-    b.disabled = !camStream || photos.length >= 2;
   }
 
   async function openCamera() {
@@ -385,8 +334,6 @@
     $('camStage').hidden = false;
     await video.play();
     if (!video.videoWidth) await new Promise(r => { video.onloadedmetadata = r; });
-    setStatus('cam', 'run', 'الكاميرا تعمل. التقط صورتين.');
-    updateShotButton();
   }
 
   function capturePhoto() {
@@ -401,17 +348,8 @@
       photos.push(url);
       const fig = document.createElement('figure');
       fig.className = 'shot';
-      fig.style.margin = '0';
-      fig.innerHTML = `<img alt="الصورة ${n}" src="${url}"><a class="btn ghost small" download="photo-${n}-${stamp()}.jpg" href="${url}">حفظ الصورة ${n}</a>`;
+      fig.innerHTML = `<img alt="الصورة ${n}" src="${url}"><a class="btn" download="photo-${n}-${stamp()}.jpg" href="${url}">حفظ الصورة ${n}</a>`;
       $('shots').appendChild(fig);
-      if (photos.length >= 2) {
-        stopCamera();
-        setStatus('cam', 'ok', 'تم التقاط الصورتين. أُغلقت الكاميرا.');
-        $('btnCamOpen').textContent = 'إعادة المحاولة';
-      } else {
-        setStatus('cam', 'run', 'تم التقاط الصورة الأولى. التقط الثانية.');
-        updateShotButton();
-      }
       res();
     }, 'image/jpeg', 0.92));
   }
@@ -424,17 +362,19 @@
 
   async function autoCamera() {
     await openCamera();
-    await wait(1200);
     for (let i = 0; i < 2; i++) {
       setStatus('cam', 'run', `سيُلتقط الصورة ${i + 1} من 2…`);
-      await countdown(3);
+      await countdown(1);
       await capturePhoto();
-      if (i === 0) await wait(800);
+      setStatus('cam', 'run', i === 0 ? 'تم التقاط الصورة الأولى. الاستعداد للثانية…' : 'تم التقاط الصورتين.');
+      await wait(300);
     }
+    stopCamera();
+    setStatus('cam', 'ok', 'تم التقاط الصورتين. أُغلقت الكاميرا.');
   }
 
   /* ---------- 2. الميكروفون ---------- */
-  async function recordAudio() {
+  async function autoMic() {
     needMedia();
     $('clip').hidden = true;
     $('clip').innerHTML = '';
@@ -471,10 +411,9 @@
       const ext = type.includes('mp4') ? 'm4a' : type.includes('ogg') ? 'ogg' : 'webm';
       const url = URL.createObjectURL(new Blob(chunks, { type }));
       const clip = $('clip');
-      clip.innerHTML = `<audio controls src="${url}"></audio><a class="btn ghost small" download="recording-${stamp()}.${ext}" href="${url}">حفظ التسجيل</a>`;
+      clip.innerHTML = `<audio controls src="${url}"></audio><a class="btn" download="recording-${stamp()}.${ext}" href="${url}">حفظ التسجيل</a>`;
       clip.hidden = false;
       setStatus('mic', 'ok', 'تم تسجيل 5 ثوانٍ.');
-      $('btnRec').textContent = 'إعادة التسجيل';
     } finally {
       stream.getTracks().forEach(t => t.stop());
       $('meter').hidden = true;
@@ -532,38 +471,24 @@
     });
   }
 
-  async function runLocation() {
+  async function autoLocation() {
     const p = await locate();
     setStatus('geo', 'ok', `تم تحديد الموقع بدقة تقريبية ± ${Math.round(p.coords.accuracy)} م.`);
-    $('btnLoc').textContent = 'إعادة التحديد';
   }
 
-  /* ---------- تشغيل الخطوات ---------- */
-  async function guarded(step, fn) {
-    if (busy) return;
-    busy = true;
-    try { await fn(); }
-    catch (e) {
-      if (e && e.message === 'aborted') setStatus(step, 'idle', 'تم الإيقاف.');
-      else setStatus(step, 'err', errText(e));
-      if (step === 'cam') stopCamera();
-    } finally { busy = false; }
-  }
+  /* ---------- التشغيل ---------- */
+  const runBtn = $('btnRun');
 
-  $('btnCamOpen').addEventListener('click', () => guarded('cam', openCamera));
-  $('btnShot').addEventListener('click', () => guarded('cam', capturePhoto));
-  $('btnRec').addEventListener('click', () => guarded('mic', recordAudio));
-  $('btnLoc').addEventListener('click', () => guarded('geo', runLocation));
-
-  async function runAuto() {
-    if (busy) return;
+  async function runAll() {
+    if (busy) { aborted = true; return; }
     busy = true;
     aborted = false;
-    $('autoStart').hidden = true;
-    $('autoStop').hidden = false;
-    const steps = [['cam', autoCamera], ['mic', recordAudio], ['geo', runLocation]];
+    runBtn.textContent = 'إيقاف';
+    runBtn.dataset.running = 'true';
+
+    const steps = [['cam', autoCamera], ['mic', autoMic], ['geo', autoLocation]];
     for (const [step, fn] of steps) {
-      if (aborted) break;
+      if (aborted) { setStatus(step, 'idle', 'تم الإيقاف.'); break; }
       try { await fn(); }
       catch (e) {
         if (e && e.message === 'aborted') { setStatus(step, 'idle', 'تم الإيقاف.'); break; }
@@ -572,23 +497,12 @@
       }
     }
     if (aborted) stopCamera();
-    $('autoStart').hidden = false;
-    $('autoStart').textContent = 'أعد العرض التلقائي';
-    $('autoStop').hidden = true;
+    runBtn.textContent = 'أعد الفحص';
+    runBtn.dataset.running = 'false';
     busy = false;
   }
-  $('autoStart').addEventListener('click', runAuto);
-  $('autoStop').addEventListener('click', () => { aborted = true; });
 
-  /* ---------- تبديل الوضع ---------- */
-  function setMode(mode) {
-    if (busy) return;
-    document.body.dataset.mode = mode;
-    $('modeAuto').setAttribute('aria-pressed', mode === 'auto');
-    $('modeManual').setAttribute('aria-pressed', mode === 'manual');
-  }
-  $('modeAuto').addEventListener('click', () => setMode('auto'));
-  $('modeManual').addEventListener('click', () => setMode('manual'));
+  runBtn.addEventListener('click', runAll);
 })();
 </script>
 </body>
