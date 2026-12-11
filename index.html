@@ -345,8 +345,39 @@ try {
 }
 
 function saveRecords(){
- localStorage.setItem(DB_KEY,JSON.stringify(records));
+ try{
+  localStorage.setItem(DB_KEY,JSON.stringify(records));
+  return true;
+ }catch(error){
+  console.error("تعذر الحفظ في LocalStorage:",error);
+  addLog("مساحة التخزين المحلية غير كافية لحفظ الملف. يمكنك متابعة الاستخدام، لكن الملف لم يُحفظ بعد تحديث الصفحة.");
+  return false;
+ }
 }
+
+function blobToDataURL(blob){
+ return new Promise((resolve,reject)=>{
+  const reader=new FileReader();
+  reader.onload=()=>resolve(reader.result);
+  reader.onerror=()=>reject(reader.error||new Error("تعذر قراءة التسجيل"));
+  reader.readAsDataURL(blob);
+ });
+}
+
+function restoreSavedMedia(){
+ if(records.facePhoto){
+  const preview=document.getElementById("facePreview");
+  preview.src=records.facePhoto;
+  preview.classList.remove("hidden");
+ }
+ if(records.audio?.dataUrl){
+  const audio=document.getElementById("audioPreview");
+  audio.src=records.audio.dataUrl;
+  audio.classList.remove("hidden");
+ }
+}
+
+restoreSavedMedia();
 
 function addLog(message){
  const div=document.createElement("div");
@@ -621,13 +652,21 @@ async function recordAudio(){
    audio.src=audioURL;
    audio.classList.remove("hidden");
 
-   records.audio={
-    type:blob.type,
-    size:blob.size,
-    duration:20
-   };
-
-   saveRecords();
+   blobToDataURL(blob).then(dataUrl=>{
+    records.audio={
+     type:blob.type,
+     size:blob.size,
+     duration:20,
+     dataUrl
+    };
+    const saved=saveRecords();
+    if(saved){
+     addLog("تم حفظ التسجيل الصوتي محلياً، ويمكن معاينته بعد تحديث الصفحة.");
+    }
+   }).catch(error=>{
+    console.error("تعذر تجهيز التسجيل للحفظ:",error);
+    addLog("اكتمل التسجيل، لكن تعذر حفظ ملف الصوت محلياً.");
+   });
 
    stopMicrophone();
 
