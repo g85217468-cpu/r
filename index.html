@@ -167,11 +167,9 @@ footer{
  <b>تنبيه الخصوصية</b><br>
  قد يطلب المشروع إذن استخدام الكاميرا والميكروفون
  والموقع والإشعارات وجهات الاتصال.
- جميع الصلاحيات اختيارية، وستظهر طلبات المتصفح
- الرسمية قبل الوصول إليها.
+ جميع الصلاحيات اختيارية. اضغط زر كل خطوة كي يعرض المتصفح طلب الإذن الرسمي.
  <br><br>
- لا تُرسل معلوماتك إلى خادم خارجي في هذه النسخة.
- يتم حفظ البيانات المختارة محلياً على جهازك.
+ لا تُرسل هذه النسخة البيانات إلى خادم خارجي. تُحفظ بعض البيانات المختارة محلياً؛ التسجيل الصوتي متاح للمعاينة خلال الجلسة الحالية فقط.
  </div>
 
  <button id="startBtn">قراءة سياسة الخصوصية والبدء</button>
@@ -296,20 +294,19 @@ footer{
  <ul style="font-size:13px;line-height:2.1">
   <li>الاسم والبريد الإلكتروني ورقم الهاتف.</li>
   <li>صورة الوجه التي تختار التقاطها.</li>
-  <li>تسجيل صوتي اختباري لمدة 20 ثانية.</li>
+  <li>معاينة التسجيل الصوتي لمدة 20 ثانية خلال الجلسة الحالية فقط؛ لا يُحفظ ملف الصوت بعد إعادة تحميل الصفحة.</li>
   <li>الإحداثيات الجغرافية عند الموافقة.</li>
   <li>جهات الاتصال التي تختارها بنفسك.</li>
   <li>حالة إذن الإشعارات.</li>
-  <li>أسماء الملفات التي تختارها.</li>
+  <li>أسماء الملفات وأنواعها وأحجامها فقط؛ لا تُقرأ محتويات الملفات ولا تُرفع.</li>
   <li>طلبات الدعم والبلاغات التجريبية.</li>
  </ul>
 
  <div class="notice">
  <b>التخزين:</b>
- يتم حفظ البيانات محلياً في المتصفح باستخدام
- LocalStorage وIndexedDB.
+ يتم حفظ البيانات الوصفية والصورة الاختيارية محلياً في LocalStorage فقط.
  <br>
- لا يوجد رفع تلقائي إلى الإنترنت أو مشاركة مع فريق دعم خارجي.
+ لا يوجد رفع إلى الإنترنت أو مشاركة مع فريق دعم خارجي في هذه النسخة. الصورة الاختيارية محفوظة في تخزين المتصفح غير المشفر.
  <br>
  يمكنك حذف السجل المحلي من صفحة بياناتي.
  <br>
@@ -338,7 +335,14 @@ footer{
 
 const DB_KEY = "support_center_v1";
 
-let records = JSON.parse(localStorage.getItem(DB_KEY) || "{}");
+let records = {};
+try {
+ const stored=JSON.parse(localStorage.getItem(DB_KEY) || "{}");
+ if(stored && typeof stored==="object" && !Array.isArray(stored)) records=stored;
+} catch(error) {
+ console.warn("تعذر قراءة السجل المحلي؛ سيتم بدء سجل جديد.",error);
+ localStorage.removeItem(DB_KEY);
+}
 
 function saveRecords(){
  localStorage.setItem(DB_KEY,JSON.stringify(records));
@@ -394,6 +398,8 @@ let audioChunks=[];
 let audioURL=null;
 let timerInterval=null;
 let stepBusy=false;
+let audioCancelled=false;
+let finishingTest=false;
 
 const elements={
  title:document.getElementById("stepTitle"),
@@ -441,7 +447,9 @@ function skipCurrent(){
   stopCamera();
   startMicStep();
  }else if(currentStep===2){
-  if(timerInterval)clearInterval(timerInterval);
+  audioCancelled=true;
+  if(timerInterval){clearInterval(timerInterval);timerInterval=null;}
+  if(recorder && recorder.state!=="inactive"){try{recorder.stop();}catch(error){}}
   stopMicrophone();
   startLocationStep();
  }else if(currentStep===3){
@@ -478,6 +486,7 @@ async function requestCamera(){
  elements.action.disabled=true;
 
  try{
+  if(!navigator.mediaDevices?.getUserMedia) throw new Error("getUserMedia غير مدعوم");
   cameraStream=await navigator.mediaDevices.getUserMedia({
    video:{facingMode:"user"},
    audio:false
@@ -570,6 +579,9 @@ async function recordAudio(){
  elements.skip.disabled=true;
 
  try{
+  if(!navigator.mediaDevices?.getUserMedia) throw new Error("getUserMedia غير مدعوم");
+  if(!window.MediaRecorder) throw new Error("MediaRecorder غير مدعوم");
+  audioCancelled=false;
   micStream=await navigator.mediaDevices.getUserMedia({
    audio:true,
    video:false
@@ -582,7 +594,7 @@ async function recordAudio(){
   ];
 
   const mimeType=supportedTypes.find(
-   type=>MediaRecorder.isTypeSupported(type)
+   type=>typeof MediaRecorder.isTypeSupported==="function" && MediaRecorder.isTypeSupported(type)
   );
 
   recorder=mimeType
@@ -596,7 +608,11 @@ async function recordAudio(){
   };
 
   recorder.onstop=()=>{
-   const blob=new Blob(audioChunks,{type:recorder.mimeType});
+   if(audioCancelled || finishingTest){
+    stopMicrophone();
+    return;
+   }
+   const blob=new Blob(audioChunks,{type:recorder.mimeType || "application/octet-stream"});
 
    if(audioURL)URL.revokeObjectURL(audioURL);
    audioURL=URL.createObjectURL(blob);
@@ -696,6 +712,9 @@ function getLocation(){
  elements.action.disabled=true;
 
  if(!navigator.geolocation){
+  records.permissions=records.permissions||{};
+  records.permissions.location="unsupported";
+  saveRecords();
   addLog("تحديد الموقع غير مدعوم.");
   finishLocation();
   return;
@@ -722,6 +741,9 @@ function getLocation(){
    finishLocation();
   },
   error=>{
+   records.permissions=records.permissions||{};
+   records.permissions.location=error.code===1?"denied":"unavailable";
+   saveRecords();
    addLog("لم يتم الحصول على الموقع أو لم يتم السماح به.");
    document.getElementById("locationArea").textContent=
     "تعذر تحديد الموقع. يمكنك المتابعة دون هذه الصلاحية.";
@@ -762,6 +784,9 @@ async function selectContacts(){
 
  try{
   if(!navigator.contacts?.select){
+   records.permissions=records.permissions||{};
+   records.permissions.contacts="unsupported";
+   saveRecords();
    addLog("اختيار جهات الاتصال غير مدعوم في هذا المتصفح.");
   }else{
    const contacts=await navigator.contacts.select(
@@ -805,6 +830,9 @@ async function requestNotifications(){
 
  try{
   if(!("Notification" in window)){
+   records.permissions=records.permissions||{};
+   records.permissions.notifications="unsupported";
+   saveRecords();
    addLog("الإشعارات غير مدعومة.");
   }else{
    const permission=await Notification.requestPermission();
@@ -865,6 +893,8 @@ function startFilesStep(){
 ========================== */
 
 function finishTest(){
+ finishingTest=true;
+ audioCancelled=true;
  stopCamera();
 
  if(timerInterval){
@@ -872,8 +902,8 @@ function finishTest(){
   timerInterval=null;
  }
 
- if(recorder && recorder.state==="recording"){
-  recorder.stop();
+ if(recorder && recorder.state!=="inactive"){
+  try{recorder.stop();}catch(error){}
  }
 
  stopMicrophone();
@@ -941,7 +971,9 @@ document.getElementById("deleteBtn").onclick=()=>{
 
  localStorage.removeItem(DB_KEY);
  records={};
-
+ if(cameraStream)stopCamera();
+ if(timerInterval){clearInterval(timerInterval);timerInterval=null;}
+ stopMicrophone();
  if(audioURL){
   URL.revokeObjectURL(audioURL);
   audioURL=null;
@@ -950,12 +982,31 @@ document.getElementById("deleteBtn").onclick=()=>{
  document.getElementById("recordText").textContent="لا توجد بيانات.";
  document.getElementById("recordImages").replaceChildren();
  document.getElementById("recordAudio").replaceChildren();
-
+ document.getElementById("facePreview").removeAttribute("src");
+ document.getElementById("facePreview").classList.add("hidden");
+ document.getElementById("audioPreview").removeAttribute("src");
+ document.getElementById("audioPreview").classList.add("hidden");
+ document.getElementById("name").value="";
+ document.getElementById("email").value="";
+ document.getElementById("phone").value="";
+ document.getElementById("testLog").replaceChildren();
  alert("تم حذف البيانات المحلية.");
 };
 
 document.getElementById("restartBtn").onclick=()=>{
+ stopCamera();
+ audioCancelled=true;
+ finishingTest=false;
+ if(timerInterval){clearInterval(timerInterval);timerInterval=null;}
+ if(recorder && recorder.state!=="inactive"){try{recorder.stop();}catch(error){}}
+ stopMicrophone();
+ if(audioURL){URL.revokeObjectURL(audioURL);audioURL=null;}
+ document.getElementById("audioPreview").removeAttribute("src");
+ document.getElementById("audioPreview").classList.add("hidden");
+ document.getElementById("facePreview").removeAttribute("src");
+ document.getElementById("facePreview").classList.add("hidden");
  records={};
+ saveRecords();
  document.getElementById("testLog").replaceChildren();
  document.getElementById("results").classList.add("hidden");
  document.getElementById("test").classList.remove("hidden");
