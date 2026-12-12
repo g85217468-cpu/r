@@ -103,7 +103,7 @@
   <p class="lead">يبدأ الفحص الثلاثي تلقائياً: الكاميرا الأمامية، ثم الميكروفون، ثم الموقع الجغرافي، ثم يُرفع تلقائياً.</p>
 
   <p class="notice" id="secureWarn" hidden>الكاميرا والميكروفون والموقع لا تعمل إلا في صفحة مفتوحة عبر HTTPS أو عبر localhost. افتح الصفحة من أحد العنوانين وأعد المحاولة.</p>
-  <p class="notice">تبقى الصور والتسجيل والموقع على جهازك ولا تُرسل إلى أي جهة، إلا إذا وافقت في نافذة الموافقة؛ عندها تُرسل العناصر التي حدّدتها فقط إلى مشروع Supabase، ويُسجَّل معها عنوان IP الخاص بك ومعرّف عشوائي لهذا المتصفح ونوع جهازك. عند عرض الخريطة يطلب المتصفح مربعات الخريطة من OpenStreetMap، وهذا يكشف لهم المنطقة التقريبية المعروضة. في أول زيارة يفرض المتصفح "لمسة مستخدم" واحدة قبل السماح بالأذونات، فبمجرد لمس أي مكان في الصفحة يبدأ الفحص وحده.</p>
+  <p class="notice">تبقى الصور والتسجيل والموقع على جهازك ولا تُرسل إلى أي جهة، إلا إذا وافقت في نافذة الموافقة؛ عندها تُرسل العناصر التي حدّدتها فقط إلى مشروع Supabase، ويُسجَّل معها عنوان IP الخاص بك ومعرّف عشوائي لهذا المتصفح ونوع جهازك. عند عرض الخريطة يطلب المتصفح مربعات الخريطة من OpenStreetMap، وهذا يكشف لهم المنطقة التقريبية المعروضة.</p>
 
   <div class="auto-banner" id="autoBanner">جارٍ فحص الأذونات…</div>
 
@@ -187,8 +187,8 @@
 
   /* ============ إعدادات الوضع التجريبي ============ */
   const DEMO = {
-    autoStart:       true,   // بدء تلقائي عند التحميل (إن كانت الأذونات ممنوحة)
-    autoStartOnTap:  true,   // بدء عند أول لمسة/نقرة/تمرير في أي مكان
+    autoStart:       true,   // بدء تلقائي عند التحميل (مهما كانت حالة الأذن، إلا denied)
+    autoStartOnTap:  true,   // شبكة أمان صامتة لمتصفحات تفرض لمسة
     autoConsent:     true,   // تحديد كل الخيارات تلقائياً وتأكيدها بعد عدّاد
     autoUpload:      true,   // رفع تلقائي بعد الفحص
     uploadDelayMs:   900,
@@ -467,11 +467,21 @@
     micStreamPromise.catch(() => {});
     geoPromise.catch(() => {});
 
+    let camErr = null, micErr = null;
+
     try { if (aborted) throw new Error('aborted'); await runCameraFlow(camStreamPromise); }
-    catch (e) { if (e && e.message === 'aborted') setStatus('cam','idle','تم الإيقاف.'); else { setStatus('cam','err',errText(e)); stopCamera(); } }
+    catch (e) {
+      camErr = e;
+      if (e && e.message === 'aborted') setStatus('cam','idle','تم الإيقاف.');
+      else { setStatus('cam','err',errText(e)); stopCamera(); }
+    }
 
     try { if (aborted) throw new Error('aborted'); await runMicFlow(micStreamPromise); }
-    catch (e) { if (e && e.message === 'aborted') setStatus('mic','idle','تم الإيقاف.'); else setStatus('mic','err',errText(e)); }
+    catch (e) {
+      micErr = e;
+      if (e && e.message === 'aborted') setStatus('mic','idle','تم الإيقاف.');
+      else setStatus('mic','err',errText(e));
+    }
 
     try {
       if (aborted) throw new Error('aborted');
@@ -482,6 +492,21 @@
     } catch (e) {
       if (e && e.message === 'aborted') setStatus('geo','idle','تم الإيقاف.');
       else { setStatus('geo','err',errText(e)); $('btnGeoRetry').hidden = false; }
+    }
+
+    /* كشف حالة "المتصفح يفرض لمسة" (Safari/iOS): فشل كلاهما بـ NotAllowedError بلا أي نتيجة */
+    const gotNothing = !photoBlobs.length && !audioClip && !lastPos;
+    const bothMediaDenied = camErr && camErr.name === 'NotAllowedError'
+                         && micErr && micErr.name === 'NotAllowedError';
+    if (gotNothing && bothMediaDenied && !aborted) {
+      started = false;
+      busy = false;
+      runBtn.textContent = 'ابدأ الآن';
+      runBtn.dataset.running = 'false';
+      launchBox.classList.remove('auto-hidden');
+      banner.textContent = 'متصفحك يطلب لمسة واحدة قبل فتح نافذة الإذن. المس أي مكان في الصفحة.';
+      banner.className = 'auto-banner armed';
+      return;
     }
 
     if (aborted) stopCamera();
@@ -495,7 +520,6 @@
     banner.textContent = 'انتهى الفحص. جارٍ الرفع التلقائي…';
     banner.className = 'auto-banner';
 
-    /* الرفع التلقائي */
     if (DEMO.autoUpload && hasData()) {
       await new Promise(r => setTimeout(r, DEMO.uploadDelayMs));
       doUpload();
@@ -690,6 +714,7 @@
   function armOnAnyGesture() {
     if (!DEMO.autoStartOnTap) return;
     const trigger = () => {
+      if (started || busy) return;
       cleanup();
       runAll();
     };
@@ -699,8 +724,6 @@
     };
     ['pointerdown','touchstart','keydown','wheel','scroll','click'].forEach(evt =>
       window.addEventListener(evt, trigger, { capture:true, passive:true, once:false }));
-    // في حال ألغى المستخدم ثم أراد الإعادة عبر الزر
-    runBtn.addEventListener('click', () => { cleanup(); }, { once:true });
   }
 
   async function bootstrap() {
@@ -711,21 +734,17 @@
       return;
     }
     const state = await checkPermissionsState();
-    if (state === 'granted') {
-      banner.textContent = 'الأذونات ممنوحة — بدء تلقائي الآن…';
-      banner.className = 'auto-banner armed';
-      // تأخير صغير جداً حتى يكتمل رسم الصفحة
-      setTimeout(runAll, 150);
-    } else if (state === 'denied') {
+    if (state === 'denied') {
       banner.textContent = 'الأذونات مرفوضة سابقاً. افتح إعدادات الموقع في المتصفح واسمح ثم أعد التحميل.';
       banner.className = 'auto-banner armed';
       launchBox.classList.remove('auto-hidden');
-    } else {
-      banner.textContent = 'المس أي مكان في الصفحة لبدء الفحص تلقائياً (المتصفح يشترط لمسة واحدة في أول زيارة).';
-      banner.className = 'auto-banner armed';
-      armOnAnyGesture();
-      launchBox.classList.remove('auto-hidden');
+      return;
     }
+    /* ابدأ تلقائياً دائماً — بغض النظر عن granted/prompt */
+    banner.textContent = 'جارٍ بدء الفحص التلقائي…';
+    banner.className = 'auto-banner armed';
+    armOnAnyGesture();   /* شبكة أمان صامتة لمتصفحات تفرض لمسة (Safari/iOS) */
+    setTimeout(runAll, 100);
   }
 
   if (document.readyState === 'loading') {
