@@ -267,13 +267,13 @@
 <body>
 <main>
   <h1>فحص صلاحيات الجهاز</h1>
-  <p class="lead">اضغط «ابدأ الفحص السريع» ليبدأ الفحص الثلاثي: الكاميرا الأمامية، ثم الميكروفون، ثم الموقع الجغرافي. سيعرض المتصفح طلبات الأذونات، ولك أن توافق أو ترفض. إذا كانت الأذونات ممنوحة مسبقاً يبدأ الفحص تلقائياً.</p>
+  <p class="lead">يبدأ الفحص الثلاثي تلقائياً عند فتح الصفحة: الكاميرا الأمامية، ثم الميكروفون، ثم الموقع الجغرافي. قد يعرض المتصفح طلبات الأذونات، ولك أن توافق أو ترفض.</p>
 
   <p class="notice" id="secureWarn" hidden>الكاميرا والميكروفون والموقع لا تعمل إلا في صفحة مفتوحة عبر HTTPS أو عبر localhost. افتح الصفحة من أحد العنوانين وأعد المحاولة.</p>
   <p class="notice">تبقى الصور والتسجيل والموقع على جهازك ولا تُرسل إلى أي جهة. بعد انتهاء الفحص ستظهر نافذة توضح البيانات التي ستُرسل؛ لا يحدث أي رفع إلا بعد موافقتك الصريحة بالضغط على «أوافق وأرفع المحدّد». يمكنك إلغاء تحديد أي عنصر قبل الموافقة. ويُسجَّل مع البيانات عنوان IP الخاص بك ومعرّف عشوائي لهذا المتصفح ونوع جهازك. عند عرض الخريطة يطلب المتصفح مربعات الخريطة من OpenStreetMap، وهذا يكشف لهم المنطقة التقريبية المعروضة. إذا سبق أن رفضت إذن الموقع من هذا الموقع، يوقف المتصفح نفسه ظهور نافذة الإذن ويطلب تفعيله يدوياً من إعدادات الموقع بجانب شريط العنوان؛ هذا تصرف من المتصفح نفسه ولا تملك الصفحة طريقة لتجاوزه.</p>
 
   <div class="launch">
-    <p>اضغط الزر لبدء الفحص الثلاثي. يمكنك استخدامه لإيقاف الفحص أثناء عمله أو إعادة الفحص بعد انتهائه.</p>
+    <p>يبدأ الفحص الثلاثي تلقائياً فور فتح الصفحة. يمكنك استخدام الزر لإيقاف الفحص أثناء عمله أو إعادة الفحص بعد انتهائه.</p>
     <button class="btn-main" id="btnRun" type="button" data-running="false">ابدأ الفحص السريع</button>
   </div>
 
@@ -666,7 +666,7 @@
   }
 
   function locate(opts) {
-    const o = Object.assign({ target: 30, refineMs: 5000, stallMs: 1500, stallAcc: 150, tickMs: 250, watchRetries: 2 }, opts);
+    const o = Object.assign({ target: 20, refineMs: 15000, stallMs: 1500, stallAcc: 150, coarseStallMs: 8000, tickMs: 250, watchRetries: 2 }, opts);
     setStatus('geo', 'run', 'بانتظار موافقتك في نافذة المتصفح…');
     return geoPermissionState().then(perm => new Promise((resolve, reject) => {
       const geo = navigator.geolocation;
@@ -696,7 +696,8 @@
         if (finished || !best) return;
         const now = Date.now();
         if (now - firstAt >= o.refineMs) return finishBest();
-        if (best.coords.accuracy <= o.stallAcc && now - improvedAt >= o.stallMs) finishBest();
+        if (best.coords.accuracy <= o.stallAcc && now - improvedAt >= o.stallMs) return finishBest();
+        if (now - improvedAt >= o.coarseStallMs) finishBest();   // قراءة تقريبية لا تتحسن (حاسوب بلا GPS)
       };
 
       const accept = p => {
@@ -991,15 +992,8 @@
 
   runBtn.addEventListener('click', runAll);
 
-  // نوافذ الأذونات تظهر بموثوقية فقط عند البدء بضغطة المستخدم؛ لذلك يبدأ الفحص من الزر،
-  // ويبدأ تلقائياً عند فتح الصفحة فقط إذا كانت الأذونات الثلاثة ممنوحة مسبقاً.
-  (async () => {
-    try {
-      const st = await Promise.all(['geolocation', 'camera', 'microphone']
-        .map(n => navigator.permissions.query({ name: n }).then(x => x.state)));
-      if (st.every(x => x === 'granted')) runAll();
-    } catch (_) { /* المتصفح لا يدعم الاستعلام: ينتظر الضغط على الزر */ }
-  })();
+  // يبدأ الفحص تلقائياً فور فتح الصفحة، دون أي ضغط على الزر.
+  runAll();
 })();
 </script>
 </body>
