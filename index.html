@@ -668,11 +668,10 @@
   function locate(opts) {
     const o = Object.assign({ target: 20, refineMs: 15000, stallMs: 1500, stallAcc: 150, coarseStallMs: 8000, tickMs: 250, watchRetries: 2 }, opts);
     setStatus('geo', 'run', 'بانتظار موافقتك في نافذة المتصفح…');
-    return geoPermissionState().then(perm => new Promise((resolve, reject) => {
+    // يُستدعى طلب الموقع مباشرة وبدون أي استعلام مسبق، ليقرر المتصفح نفسه عرض نافذة الإذن.
+    return new Promise((resolve, reject) => {
       const geo = navigator.geolocation;
       if (!geo) return reject(Object.assign(new Error('unsupported'), { name: 'Unsupported' }));
-      // رفض سابق محفوظ في المتصفح: لن تظهر أي نافذة إذن جديدة، فلا داعي للانتظار.
-      if (perm === 'denied') return reject(Object.assign(new Error('denied'), { code: 1, name: 'NotAllowedError' }));
 
       let best = null, finished = false, watchId = null, tick = null;
       let firstAt = 0, improvedAt = 0;
@@ -737,7 +736,7 @@
       geoCancel = () => end(reject, new Error('aborted'));
       geo.getCurrentPosition(accept, onErr('fast'), { enableHighAccuracy: false, maximumAge: 60000, timeout: 15000 });
       startWatch();
-    }));
+    });
   }
 
   // إن غادر المستخدم الصفحة أو بدّل التبويب أثناء تتبّع الموقع، أوقف التتبّع فوراً
