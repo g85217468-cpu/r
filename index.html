@@ -246,7 +246,7 @@
       <div class="rail"><span class="num">3</span></div>
       <div class="content">
         <div class="head"><h2>الموقع الجغرافي</h2><span class="chip" id="chip-geo">بانتظار البدء</span></div>
-        <p class="desc">تحاول الصفحة الحصول على أعلى دقة ممكنة لمدة تصل إلى 12 ثانية، ثم تعرض أفضل نتيجة على الخريطة.</p>
+        <p class="desc">تحاول الصفحة الحصول على أعلى دقة ممكنة لمدة تصل إلى نحو 27 ثانية (خاصة على الجوال حيث يستغرق أول تثبيت لـ GPS وقتاً أطول)، فإن لم تصل دقة عالية تعرض أفضل تحديد تقريبي متاح.</p>
         <p class="msg" id="msg-geo" role="status" aria-live="polite"></p>
         <div id="geoOut" hidden>
           <div class="coords">
@@ -285,7 +285,7 @@
 
   function errText(e) {
     const n = e && e.name;
-    const geo = typeof GeolocationPositionError !== 'undefined' && e instanceof GeolocationPositionError;
+    const geo = !!e && typeof e.code === 'number' && n !== 'NotAllowedError' && n !== 'NotFoundError' && n !== 'NotReadableError' && n !== 'OverconstrainedError';
     if (n === 'Unsupported') return 'هذا المتصفح أو هذا الاتصال لا يدعم الميزة. افتح الصفحة عبر HTTPS في متصفح حديث.';
     if (n === 'NotAllowedError' || n === 'SecurityError' || (geo && e.code === 1))
       return 'تم رفض الإذن. اسمح بالوصول من إعدادات الموقع في المتصفح، ثم أعد المحاولة.';
@@ -452,22 +452,33 @@
     return new Promise((resolve, reject) => {
       if (!navigator.geolocation) return reject(Object.assign(new Error('unsupported'), { name: 'Unsupported' }));
       let best = null, finished = false, watchId = null, timer = null;
-      const end = (err) => {
+
+      const finish = (err) => {
         if (finished) return;
         finished = true;
         navigator.geolocation.clearWatch(watchId);
         clearTimeout(timer);
-        if (best) resolve(best); else reject(err);
+        if (best) { resolve(best); return; }
+        if (err && err.code === 1) { reject(err); return; }
+        // لا توجد قراءة دقيقة بعد: جرّب تحديداً تقريبياً أسرع (عبر الشبكة) بدل الفشل الكامل.
+        setStatus('geo', 'run', 'الدقة العالية تستغرق وقتاً أطول على هذا الجهاز، جارٍ محاولة تحديد تقريبي…');
+        navigator.geolocation.getCurrentPosition(
+          resolve,
+          () => reject(err),
+          { enableHighAccuracy: false, maximumAge: 60000, timeout: 8000 }
+        );
       };
+
       watchId = navigator.geolocation.watchPosition(p => {
         if (!best || p.coords.accuracy < best.coords.accuracy) {
           best = p;
           showPosition(p);
           setStatus('geo', 'run', `أفضل دقة حتى الآن: ± ${Math.round(p.coords.accuracy)} م`);
         }
-        if (p.coords.accuracy <= 15) end();
-      }, err => end(err), { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
-      timer = setTimeout(() => end({ code: 3 }), 12000);
+        if (p.coords.accuracy <= 15) finish();
+      }, err => finish(err), { enableHighAccuracy: true, maximumAge: 0, timeout: 25000 });
+      // مهلة احتياطية أطول قليلاً من مهلة الـ API نفسها (قد يستغرق أول تثبيت لـ GPS وقتاً على الجوال خاصة داخل المباني).
+      timer = setTimeout(() => finish({ code: 3 }), 27000);
     });
   }
 
