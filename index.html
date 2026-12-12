@@ -230,6 +230,7 @@
   }
   .consent-list input { margin-top: 6px; width: 18px; height: 18px; accent-color: var(--accent); flex: none; }
   .consent-list small { display: block; color: var(--muted); direction: ltr; unicode-bidi: plaintext; text-align: right; }
+  .consent-list small.note { direction: rtl; unicode-bidi: normal; text-align: right; }
   .consent-note {
     font-size: .88rem;
     color: var(--muted);
@@ -268,7 +269,7 @@
   <p class="lead">زر واحد ينفّذ الفحص الثلاثي بالترتيب: الكاميرا الأمامية، ثم الميكروفون، ثم الموقع الجغرافي. يظهر لك المتصفح نافذة طلب إذن قبل كل صلاحية، ولك أن توافق أو ترفض.</p>
 
   <p class="notice" id="secureWarn" hidden>الكاميرا والميكروفون والموقع لا تعمل إلا في صفحة مفتوحة عبر HTTPS أو عبر localhost. افتح الصفحة من أحد العنوانين وأعد المحاولة.</p>
-  <p class="notice">تبقى الصور والتسجيل والموقع على جهازك ولا تُرسل إلى أي جهة، إلا إذا ضغطت «رفع البيانات» بعد انتهاء الفحص ووافقت صراحةً في نافذة الموافقة؛ عندها تُرسل العناصر التي حدّدتها فقط إلى مشروع Supabase، ويُسجَّل معها عنوان IP الخاص بك. عند عرض الخريطة يطلب المتصفح مربعات الخريطة من OpenStreetMap، وهذا يكشف لهم المنطقة التقريبية المعروضة. إذا سبق أن رفضت إذن الموقع من هذا الموقع، يوقف المتصفح نفسه ظهور نافذة الإذن ويطلب تفعيله يدوياً من إعدادات الموقع بجانب شريط العنوان؛ هذا تصرف من المتصفح نفسه ولا تملك الصفحة طريقة لتجاوزه.</p>
+  <p class="notice">تبقى الصور والتسجيل والموقع على جهازك ولا تُرسل إلى أي جهة، إلا إذا ضغطت «رفع البيانات» بعد انتهاء الفحص ووافقت صراحةً في نافذة الموافقة؛ عندها تُرسل العناصر التي حدّدتها فقط إلى مشروع Supabase، ويُسجَّل معها عنوان IP الخاص بك ومعرّف عشوائي لهذا المتصفح ونوع جهازك. عند عرض الخريطة يطلب المتصفح مربعات الخريطة من OpenStreetMap، وهذا يكشف لهم المنطقة التقريبية المعروضة. إذا سبق أن رفضت إذن الموقع من هذا الموقع، يوقف المتصفح نفسه ظهور نافذة الإذن ويطلب تفعيله يدوياً من إعدادات الموقع بجانب شريط العنوان؛ هذا تصرف من المتصفح نفسه ولا تملك الصفحة طريقة لتجاوزه.</p>
 
   <div class="launch">
     <p>اضغط الزر لبدء الفحص الثلاثي فوراً.</p>
@@ -333,7 +334,7 @@
     <h2 id="consentTitle">موافقتك على مشاركة البيانات</h2>
     <p class="sub">حدّد ما تقبل مشاركته. لا يُرسل إلا العناصر المحدّدة، وإن لم تحدد شيئاً أو رفضت فلن يُرسل أي شيء.</p>
     <ul class="consent-list" id="consentList"></ul>
-    <p class="consent-note">عند الرفع يقرأ الخادم عنوان IP الخاص بك ويُخزَّن معه، وتُحفظ البياناتُ المرفوعة تحت هذا العنوان في مشروع Supabase.</p>
+    <p class="consent-note">عند الرفع يقرأ الخادم عنوان IP الخاص بك، ويُرسل معه معرّف عشوائي لهذا المتصفح ونوع المتصفح والجهاز، وتُحفظ البيانات المرفوعة تحت هذه المعلومات في مشروع Supabase.</p>
     <div class="consent-actions">
       <button class="btn-main" id="consentOk" value="ok" disabled>أوافق وأرفع المحدّد</button>
       <button class="btn-ghost" id="consentNo" value="cancel" formnovalidate>أرفض</button>
@@ -384,7 +385,7 @@
       return 'تم رفض الإذن. اسمح بالوصول من إعدادات الموقع في المتصفح، ثم أعد المحاولة.';
     if (n === 'NotFoundError' || n === 'OverconstrainedError') return 'لم يُعثر على الجهاز المطلوب.';
     if (n === 'NotReadableError') return 'الجهاز مستخدم من تطبيق آخر. أغلق التطبيق الآخر وأعد المحاولة.';
-    if (geo && e.code === 2) return 'تعذّر تحديد الموقع. تأكد من تشغيل خدمة الموقع في الجهاز.';
+    if (geo && e.code === 2) return 'تعذّر تحديد الموقع. تأكد من تشغيل خدمة الموقع في الجهاز (في ويندوز: الإعدادات ثم الخصوصية والأمان ثم الموقع)، أو جرّب متصفحاً آخر.' + (e.message ? ' [تفاصيل المتصفح: ' + e.message + ']' : '');
     if (geo && e.code === 3) return 'انتهت المهلة قبل الحصول على الموقع.';
     return 'حدث خطأ غير متوقع' + (e && e.message ? ': ' + e.message : '.');
   }
@@ -697,6 +698,28 @@
     upBox.scrollIntoView({ block: 'nearest' });
   }
 
+  // معرّف عشوائي يُنشأ مرة واحدة ويُحفظ في هذا المتصفح، ليميّز جهازك عن غيره على نفس الشبكة.
+  // مسح بيانات الموقع أو التصفح الخاص ينتج معرّفاً جديداً، وكل متصفح له معرّفه.
+  let memDeviceId = null;
+  function getDeviceId() {
+    const ok = v => typeof v === 'string' && /^[0-9a-f-]{36}$/.test(v);
+    const make = () => {
+      if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+      const b = new Uint8Array(16); crypto.getRandomValues(b);
+      b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+      const h = [...b].map(x => x.toString(16).padStart(2, '0')).join('');
+      return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+    };
+    try {
+      let id = localStorage.getItem('device_check_id');
+      if (!ok(id)) { id = make(); localStorage.setItem('device_check_id', id); }
+      return id;
+    } catch (_) {
+      if (!memDeviceId) memDeviceId = make();
+      return memDeviceId;
+    }
+  }
+
   const kb = b => Math.max(1, Math.round(b.size / 1024)) + ' ك.ب';
 
   // عناصر قابلة للمشاركة، لكل منها خانة اختيار مستقلة.
@@ -706,7 +729,8 @@
     if (audioClip) items.push({ key: 'audio', title: 'التسجيل الصوتي', detail: kb(audioClip.blob) });
     if (lastPos) items.push({
       key: 'location', title: 'الموقع الجغرافي',
-      detail: lastPos.lat.toFixed(6) + ', ' + lastPos.lng.toFixed(6) + '  (± ' + Math.round(lastPos.accuracy) + ' م)'
+      detail: lastPos.lat.toFixed(6) + ', ' + lastPos.lng.toFixed(6) + '  (± ' + Math.round(lastPos.accuracy) + ' م)',
+      note: 'يُحفظ في الجدول، وكملف location.json بجانب الصور والصوت'
     });
     return items;
   }
@@ -728,6 +752,12 @@
         const small = document.createElement('small');
         small.textContent = it.detail;
         box.appendChild(small);
+        if (it.note) {
+          const n = document.createElement('small');
+          n.className = 'note';
+          n.textContent = it.note;
+          box.appendChild(n);
+        }
         label.append(cb, box);
         li.appendChild(label);
         list.appendChild(li);
@@ -756,6 +786,7 @@
     const fd = new FormData();
     fd.append('consent', JSON.stringify(picked));
     fd.append('consent_at', new Date().toISOString());
+    fd.append('device_id', getDeviceId());
     if (checkedAt) fd.append('checked_at', checkedAt);
     if (picked.includes('photo1') && photoBlobs[0]) fd.append('photo1', photoBlobs[0], 'photo-1.jpg');
     if (picked.includes('photo2') && photoBlobs[1]) fd.append('photo2', photoBlobs[1], 'photo-2.jpg');
@@ -774,7 +805,8 @@
       let out = {};
       try { out = await res.json(); } catch (_) {}
       if (!res.ok || !out.ok) throw new Error(out.error || ('HTTP ' + res.status));
-      setUp('تم الرفع بنجاح (' + picked.length + ' عنصر).', 'ok');
+      const kind = out.device_type === 'mobile' ? 'جوال' : out.device_type === 'desktop' ? 'كمبيوتر' : '';
+      setUp('تم الرفع بنجاح (' + picked.length + ' عنصر).' + (out.ip ? ' عنوان IP المسجَّل: ' + out.ip : '') + (kind ? ' — الجهاز: ' + kind : ''), 'ok');
     } catch (e) {
       setUp('تعذّر الرفع: ' + (e && e.message ? e.message : 'خطأ في الاتصال') + '. لم يتغير شيء على جهازك، ويمكنك المحاولة مرة أخرى.', 'err');
     } finally {
