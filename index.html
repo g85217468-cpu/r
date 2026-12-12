@@ -600,16 +600,28 @@
   //  يتوقف التتبّع عند بلوغ الهدف، أو عند ركود التحسين، أو بعد مهلة التحسين.
   let geoCancel = null;
 
+  // فحص حالة صلاحية الموقع مسبقاً عبر Permissions API (إن كان المتصفح يدعمها).
+  // إن كانت مرفوضة أصلاً، نعرف ذلك فوراً بدل الانتظار على مهلة تنتهي بالفشل.
+  function geoPermissionState() {
+    if (!navigator.permissions || !navigator.permissions.query) return Promise.resolve('unknown');
+    return navigator.permissions.query({ name: 'geolocation' })
+      .then(st => st.state)
+      .catch(() => 'unknown');
+  }
+
   function locate(opts) {
-    const o = Object.assign({ target: 30, refineMs: 5000, stallMs: 1500, stallAcc: 150, tickMs: 250 }, opts);
+    const o = Object.assign({ target: 30, refineMs: 5000, stallMs: 1500, stallAcc: 150, tickMs: 250, watchRetries: 2 }, opts);
     setStatus('geo', 'run', 'بانتظار موافقتك في نافذة المتصفح…');
-    return new Promise((resolve, reject) => {
+    return geoPermissionState().then(perm => new Promise((resolve, reject) => {
       const geo = navigator.geolocation;
       if (!geo) return reject(Object.assign(new Error('unsupported'), { name: 'Unsupported' }));
+      // رفض سابق محفوظ في المتصفح: لن تظهر أي نافذة إذن جديدة، فلا داعي للانتظار.
+      if (perm === 'denied') return reject(Object.assign(new Error('denied'), { code: 1, name: 'NotAllowedError' }));
 
       let best = null, finished = false, watchId = null, tick = null;
       let firstAt = 0, improvedAt = 0;
       let fastDone = false, watchFailed = false, lastErr = null;
+      let watchRetriesLeft = o.watchRetries;
 
       const stop = () => {
         if (watchId !== null) geo.clearWatch(watchId);
@@ -644,19 +656,35 @@
         if (acc <= o.target) finishBest();
       };
 
+      const startWatch = () => {
+        watchId = geo.watchPosition(accept, onErr('watch'), { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 });
+      };
+
       const onErr = kind => err => {
         if (finished) return;
         if (err && err.code === 1) return end(reject, err);   // رُفض الإذن
+        // "تعذّر تحديد الموقع" أثناء التتبّع قد يكون عابراً (إشارة ضعيفة داخل مبنى)؛
+        // أعد محاولة التتبّع قبل الاستسلام، طالما لم تصل أي قراءة بعد.
+        if (kind === 'watch' && err && err.code === 2 && watchRetriesLeft > 0 && !best) {
+          watchRetriesLeft--;
+          if (watchId !== null) geo.clearWatch(watchId);
+          startWatch();
+          return;
+        }
         lastErr = err;
         if (kind === 'fast') fastDone = true; else watchFailed = true;
         if (!best && fastDone && watchFailed) end(reject, lastErr);
       };
 
       geoCancel = () => end(reject, new Error('aborted'));
-      geo.getCurrentPosition(accept, onErr('fast'), { enableHighAccuracy: false, maximumAge: 120000, timeout: 5000 });
-      watchId = geo.watchPosition(accept, onErr('watch'), { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 });
-    });
+      geo.getCurrentPosition(accept, onErr('fast'), { enableHighAccuracy: false, maximumAge: 60000, timeout: 5000 });
+      startWatch();
+    }));
   }
+
+  // إن غادر المستخدم الصفحة أو بدّل التبويب أثناء تتبّع الموقع، أوقف التتبّع فوراً
+  // بدل تركه يعمل في الخلفية دون داعٍ حتى تنتهي مهلته من تلقاء نفسها.
+  window.addEventListener('pagehide', () => { if (geoCancel) geoCancel(); });
 
   /* ---------- التشغيل ---------- */
   const runBtn = $('btnRun');
