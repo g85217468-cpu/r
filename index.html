@@ -305,8 +305,9 @@
       <div class="rail"><span class="num">3</span></div>
       <div class="content">
         <div class="head"><h2>الموقع الجغرافي</h2><span class="chip" id="chip-geo">بانتظار البدء</span></div>
-        <p class="desc">تحاول الصفحة الحصول على أعلى دقة ممكنة لمدة تصل إلى نحو 27 ثانية (خاصة على الجوال حيث يستغرق أول تثبيت لـ GPS وقتاً أطول)، فإن لم تصل دقة عالية تعرض أفضل تحديد تقريبي متاح.</p>
+        <p class="desc">تظهر أول قراءة فور توفرها، ثم تتحسن الدقة تلقائياً. يتوقف التحسين عند ± 20 م أو عندما لا تتحسن القراءة، وبحد أقصى نحو 15 ثانية.</p>
         <p class="msg" id="msg-geo" role="status" aria-live="polite"></p>
+        <button class="btn" id="btnGeoRetry" type="button" hidden>إعادة تحديد الموقع</button>
         <div id="geoOut" hidden>
           <div class="coords">
             <div><b>خط العرض</b><span id="vLat">–</span></div>
@@ -549,38 +550,67 @@
     map.fitBounds(circle.getBounds(), { maxZoom: 18 });
   }
 
-  function locate() {
+  // تحديد الموقع بسرعة ودقة:
+  //  1) طلب سريع (شبكة/واي فاي/تخزين مؤقت) يعرض أول قراءة خلال ثوانٍ.
+  //  2) تتبّع GPS عالي الدقة بالتوازي لتحسين القراءة.
+  //  يتوقف التتبّع عند بلوغ الهدف، أو عند ركود التحسين، أو بعد مهلة التحسين.
+  let geoCancel = null;
+
+  function locate(opts) {
+    const o = Object.assign({ target: 20, refineMs: 15000, stallMs: 5000, stallAcc: 100, tickMs: 250 }, opts);
     setStatus('geo', 'run', 'بانتظار موافقتك في نافذة المتصفح…');
     return new Promise((resolve, reject) => {
-      if (!navigator.geolocation) return reject(Object.assign(new Error('unsupported'), { name: 'Unsupported' }));
-      let best = null, finished = false, watchId = null, timer = null;
+      const geo = navigator.geolocation;
+      if (!geo) return reject(Object.assign(new Error('unsupported'), { name: 'Unsupported' }));
 
-      const finish = (err) => {
+      let best = null, finished = false, watchId = null, tick = null;
+      let firstAt = 0, improvedAt = 0;
+      let fastDone = false, watchFailed = false, lastErr = null;
+
+      const stop = () => {
+        if (watchId !== null) geo.clearWatch(watchId);
+        clearInterval(tick);
+      };
+      const end = (fn, v) => {
         if (finished) return;
         finished = true;
-        navigator.geolocation.clearWatch(watchId);
-        clearTimeout(timer);
-        if (best) { resolve(best); return; }
-        if (err && err.code === 1) { reject(err); return; }
-        // لا توجد قراءة دقيقة بعد: جرّب تحديداً تقريبياً أسرع (عبر الشبكة) بدل الفشل الكامل.
-        setStatus('geo', 'run', 'الدقة العالية تستغرق وقتاً أطول على هذا الجهاز، جارٍ محاولة تحديد تقريبي…');
-        navigator.geolocation.getCurrentPosition(
-          resolve,
-          () => reject(err),
-          { enableHighAccuracy: false, maximumAge: 60000, timeout: 8000 }
-        );
+        stop();
+        geoCancel = null;
+        fn(v);
+      };
+      const finishBest = () => end(resolve, best);
+
+      const check = () => {
+        if (finished || !best) return;
+        const now = Date.now();
+        if (now - firstAt >= o.refineMs) return finishBest();
+        if (best.coords.accuracy <= o.stallAcc && now - improvedAt >= o.stallMs) finishBest();
       };
 
-      watchId = navigator.geolocation.watchPosition(p => {
-        if (!best || p.coords.accuracy < best.coords.accuracy) {
+      const accept = p => {
+        if (finished) return;
+        const now = Date.now(), acc = p.coords.accuracy;
+        if (!firstAt) { firstAt = now; improvedAt = now; tick = setInterval(check, o.tickMs); }
+        if (!best || acc < best.coords.accuracy) {
+          if (!best || acc <= best.coords.accuracy * 0.9) improvedAt = now;
           best = p;
           showPosition(p);
-          setStatus('geo', 'run', `أفضل دقة حتى الآن: ± ${Math.round(p.coords.accuracy)} م`);
+          setStatus('geo', 'run', 'الدقة الحالية: ± ' + Math.round(acc) + ' م' + (acc > o.target ? '، جارٍ التحسين…' : ''));
         }
-        if (p.coords.accuracy <= 15) finish();
-      }, err => finish(err), { enableHighAccuracy: true, maximumAge: 0, timeout: 25000 });
-      // مهلة احتياطية أطول قليلاً من مهلة الـ API نفسها (قد يستغرق أول تثبيت لـ GPS وقتاً على الجوال خاصة داخل المباني).
-      timer = setTimeout(() => finish({ code: 3 }), 27000);
+        if (acc <= o.target) finishBest();
+      };
+
+      const onErr = kind => err => {
+        if (finished) return;
+        if (err && err.code === 1) return end(reject, err);   // رُفض الإذن
+        lastErr = err;
+        if (kind === 'fast') fastDone = true; else watchFailed = true;
+        if (!best && fastDone && watchFailed) end(reject, lastErr);
+      };
+
+      geoCancel = () => end(reject, new Error('aborted'));
+      geo.getCurrentPosition(accept, onErr('fast'), { enableHighAccuracy: false, maximumAge: 120000, timeout: 10000 });
+      watchId = geo.watchPosition(accept, onErr('watch'), { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
     });
   }
 
@@ -588,18 +618,19 @@
   const runBtn = $('btnRun');
 
   async function runAll() {
-    if (busy) { aborted = true; return; }
+    if (busy) { aborted = true; if (geoCancel) geoCancel(); return; }
     busy = true;
     aborted = false;
     runBtn.textContent = 'إيقاف';
     runBtn.dataset.running = 'true';
     resetResults();
+    $('btnGeoRetry').hidden = true;
 
     // الاستدعاءات الثلاثة التالية تنطلق فوراً، معاً، بمجرد الضغط على الزر —
     // كل واحد منها هو ما يُظهر نافذة طلب الإذن الخاصة به في المتصفح.
+    const geoPromise = locate();
     const camStreamPromise = requestCameraStream();
     const micStreamPromise = requestMicStream();
-    const geoPromise = locate();
     // تجنّب تحذير "unhandled rejection" إن رفض أحدها فوراً، قبل أن يصل دوره أدناه.
     camStreamPromise.catch(() => {});
     micStreamPromise.catch(() => {});
@@ -626,9 +657,10 @@
       const p = await geoPromise;
       lastPos = { lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy };
       setStatus('geo', 'ok', `تم تحديد الموقع بدقة تقريبية ± ${Math.round(p.coords.accuracy)} م.`);
+      $('btnGeoRetry').hidden = true;
     } catch (e) {
       if (e && e.message === 'aborted') setStatus('geo', 'idle', 'تم الإيقاف.');
-      else setStatus('geo', 'err', errText(e));
+      else { setStatus('geo', 'err', errText(e)); $('btnGeoRetry').hidden = false; }
     }
 
     if (aborted) stopCamera();
@@ -752,6 +784,22 @@
   }
 
   upBtn.addEventListener('click', doUpload);
+
+  $('btnGeoRetry').addEventListener('click', async () => {
+    if (busy) return;
+    const b = $('btnGeoRetry');
+    b.hidden = true;
+    try {
+      const p = await locate();
+      lastPos = { lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy };
+      setStatus('geo', 'ok', `تم تحديد الموقع بدقة تقريبية ± ${Math.round(p.coords.accuracy)} م.`);
+      if (!checkedAt) checkedAt = new Date().toISOString();
+      refreshUploadBox();
+    } catch (e) {
+      setStatus('geo', 'err', e && e.message === 'aborted' ? 'تم الإيقاف.' : errText(e));
+      b.hidden = false;
+    }
+  });
 
   runBtn.addEventListener('click', runAll);
 })();
