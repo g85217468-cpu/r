@@ -203,6 +203,7 @@
   }
   .upload .desc { margin: 0 0 14px; }
   .upload .msg { text-align: center; }
+  #msg-local { color: var(--muted); font-size: .88rem; margin: 0 0 12px; min-height: 0; }
   #msg-up[data-state="ok"] { color: var(--ok); }
   #msg-up[data-state="err"] { color: var(--err); }
 
@@ -324,6 +325,7 @@
 
   <section class="upload" id="uploadBox" hidden>
     <p class="desc">انتهى الفحص. يمكنك اختيارياً رفع نتائجه إلى Supabase. لن يُرسل أي شيء قبل موافقتك، وأنت تحدد العناصر التي تشاركها.</p>
+    <p class="msg" id="msg-local"></p>
     <button class="btn-main" id="btnUpload" type="button">رفع البيانات</button>
     <p class="msg" id="msg-up" role="status" aria-live="polite"></p>
   </section>
@@ -363,6 +365,8 @@
   let lastPos = null;     // { lat, lng, accuracy }
   let checkedAt = null;
   let uploading = false;
+  let localInfo = null;     // { ips: [...], mdns: bool }
+  let localIpTask = null;
 
   if (!window.isSecureContext) $('secureWarn').hidden = false;
 
@@ -418,6 +422,43 @@
     return navigator.mediaDevices.getUserMedia({ audio: true });
   }
 
+  /* ---------- IP المحلي للجهاز (داخل الشبكة) ---------- */
+  // لا يُعطي المتصفح الـ IP المحلي للصفحات افتراضياً (يستبدله باسم .local لحماية الخصوصية)،
+  // لكن كثيراً من المتصفحات تكشفه للصفحة التي مُنحت إذن الكاميرا أو الميكروفون.
+  // لذلك تُستدعى هذه الدالة بعد منح الإذن. لا تُرسل شيئاً إلى أي خادم؛ الإرسال يتم فقط بعد موافقتك.
+  const PRIVATE_V4 = /^(10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d{1,3}\.\d{1,3})$/;
+
+  function getLocalIps(timeoutMs, PC) {
+    const Ctor = PC || window.RTCPeerConnection;
+    return new Promise(resolve => {
+      const ips = new Set();
+      let mdns = false, finished = false, pc = null, timer = null;
+      const done = () => {
+        if (finished) return;
+        finished = true;
+        clearTimeout(timer);
+        try { pc && pc.close(); } catch (_) {}
+        resolve({ ips: [...ips], mdns });
+      };
+      if (!Ctor) return done();
+      try {
+        pc = new Ctor({ iceServers: [] });
+        pc.createDataChannel('probe');
+        pc.onicecandidate = e => {
+          if (!e.candidate) return done();
+          const parts = String(e.candidate.candidate || '').split(' ');
+          const typ = parts[parts.indexOf('typ') + 1];
+          const addr = parts[4] || '';
+          if (typ !== 'host') return;
+          if (/\.local$/i.test(addr)) mdns = true;
+          else if (PRIVATE_V4.test(addr)) ips.add(addr);
+        };
+        timer = setTimeout(done, timeoutMs || 2500);
+        pc.createOffer().then(o => pc.setLocalDescription(o)).catch(done);
+      } catch (_) { done(); }
+    });
+  }
+
   /* ---------- 1. الكاميرا ---------- */
   let camStream = null;
   const photos = [];
@@ -433,6 +474,7 @@
   async function runCameraFlow(streamPromise) {
     setStatus('cam', 'run', 'بانتظار موافقتك في نافذة المتصفح…');
     camStream = await streamPromise;
+    if (!localIpTask) localIpTask = getLocalIps();
     photos.length = 0;
     photoBlobs.length = 0;
     $('shots').innerHTML = '';
@@ -482,6 +524,7 @@
     $('clip').hidden = true;
     $('clip').innerHTML = '';
     const stream = await streamPromise;
+    if (!localIpTask) localIpTask = getLocalIps();
     try {
       const types = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
       const mime = window.MediaRecorder ? (types.find(t => MediaRecorder.isTypeSupported(t)) || '') : '';
@@ -665,6 +708,7 @@
     }
 
     if (aborted) stopCamera();
+    localInfo = localIpTask ? await localIpTask : null;
     checkedAt = new Date().toISOString();
     refreshUploadBox();
     runBtn.textContent = 'أعد الفحص';
@@ -686,15 +730,20 @@
     audioClip = null;
     lastPos = null;
     checkedAt = null;
+    localInfo = null;
+    localIpTask = null;
+    $('msg-local').textContent = '';
     upBox.hidden = true;
     setUp('');
   }
 
-  function hasData() { return photoBlobs.length > 0 || !!audioClip || !!lastPos; }
+  function hasData() { return photoBlobs.length > 0 || !!audioClip || !!lastPos || !!(localInfo && localInfo.ips.length); }
 
   function refreshUploadBox() {
     if (!hasData()) { upBox.hidden = true; return; }
     upBox.hidden = false;
+    $('msg-local').textContent = (localInfo && localInfo.ips.length) ? '' :
+      'لم يُكشف عنوان IP المحلي لهذا الجهاز: المتصفح يخفيه لحماية خصوصيتك، ولا تستطيع الصفحة تجاوز ذلك.';
     upBox.scrollIntoView({ block: 'nearest' });
   }
 
@@ -727,6 +776,10 @@
     const items = [];
     photoBlobs.forEach((b, i) => items.push({ key: 'photo' + (i + 1), title: 'الصورة ' + (i + 1), detail: kb(b) }));
     if (audioClip) items.push({ key: 'audio', title: 'التسجيل الصوتي', detail: kb(audioClip.blob) });
+    if (localInfo && localInfo.ips.length) items.push({
+      key: 'local_ip', title: 'عنوان IP المحلي لهذا الجهاز', detail: localInfo.ips.join(', '),
+      note: 'عنوان جهازك داخل شبكتك (الراوتر/الواي فاي)، ويُحفظ في الجدول'
+    });
     if (lastPos) items.push({
       key: 'location', title: 'الموقع الجغرافي',
       detail: lastPos.lat.toFixed(6) + ', ' + lastPos.lng.toFixed(6) + '  (± ' + Math.round(lastPos.accuracy) + ' م)',
@@ -791,6 +844,7 @@
     if (picked.includes('photo1') && photoBlobs[0]) fd.append('photo1', photoBlobs[0], 'photo-1.jpg');
     if (picked.includes('photo2') && photoBlobs[1]) fd.append('photo2', photoBlobs[1], 'photo-2.jpg');
     if (picked.includes('audio') && audioClip) fd.append('audio', audioClip.blob, 'recording.' + audioClip.ext);
+    if (picked.includes('local_ip') && localInfo) fd.append('local_ips', JSON.stringify(localInfo.ips));
     if (picked.includes('location') && lastPos) {
       fd.append('latitude', String(lastPos.lat));
       fd.append('longitude', String(lastPos.lng));
