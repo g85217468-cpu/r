@@ -207,6 +207,50 @@
   #msg-up[data-state="ok"] { color: var(--ok); }
   #msg-up[data-state="err"] { color: var(--err); }
 
+  dialog.consent {
+    width: calc(100% - 32px);
+    max-width: 480px;
+    padding: 22px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    line-height: 1.7;
+  }
+  dialog.consent::backdrop { background: rgba(10, 20, 30, .55); }
+  dialog.consent h2 { font-size: 1.2rem; margin-bottom: 6px; }
+  dialog.consent .sub { color: var(--muted); font-size: .92rem; }
+  .consent-list { list-style: none; margin: 14px 0; padding: 0; display: grid; gap: 8px; }
+  .consent-list label {
+    display: flex; gap: 10px; align-items: flex-start;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .consent-list input { margin-top: 6px; width: 18px; height: 18px; accent-color: var(--accent); flex: none; }
+  .consent-list small { display: block; color: var(--muted); direction: ltr; unicode-bidi: plaintext; text-align: right; }
+  .consent-list small.note { direction: rtl; unicode-bidi: normal; text-align: right; }
+  .consent-note {
+    font-size: .88rem;
+    color: var(--muted);
+    border-right: 4px solid var(--run);
+    padding: 6px 12px;
+    margin-bottom: 16px;
+  }
+  .consent-actions { display: flex; gap: 10px; }
+  .consent-actions .btn-main { width: auto; flex: 1; padding: 12px 16px; font-size: 1rem; }
+  .btn-ghost {
+    font: inherit; font-weight: 600;
+    flex: 1; padding: 12px 16px;
+    border-radius: 10px;
+    border: 1.5px solid var(--line);
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .btn-ghost:focus-visible { outline: 3px solid var(--run); outline-offset: 2px; }
 
   [hidden] { display: none !important; }
 
@@ -223,14 +267,14 @@
 <body>
 <main>
   <h1>فحص صلاحيات الجهاز</h1>
-  <p class="lead">يبدأ الفحص بعد ضغطك زر الموافقة أدناه. سيطلب المتصفح أذونات الكاميرا والميكروفون والموقع، ثم يرفع البيانات التي ينجح جمعها تلقائياً بعد اكتمال الفحص.</p>
+  <p class="lead">زر واحد ينفّذ الفحص الثلاثي بالترتيب: الكاميرا الأمامية، ثم الميكروفون، ثم الموقع الجغرافي. يظهر لك المتصفح نافذة طلب إذن قبل كل صلاحية، ولك أن توافق أو ترفض.</p>
 
   <p class="notice" id="secureWarn" hidden>الكاميرا والميكروفون والموقع لا تعمل إلا في صفحة مفتوحة عبر HTTPS أو عبر localhost. افتح الصفحة من أحد العنوانين وأعد المحاولة.</p>
-  <p class="notice">بالضغط على زر الموافقة، تسمح للموقع بطلب الوصول إلى الكاميرا الأمامية لالتقاط صورتين، والميكروفون لتسجيل 5 ثوانٍ، والموقع الجغرافي لتحديد إحداثيات جهازك. بعد اكتمال الفحص تُرسل البيانات التي جُمعت بنجاح مباشرة إلى خادم المشروع عبر Supabase، مع معرّف عشوائي لهذا المتصفح؛ وقد يسجل الخادم عنوان IP العام ونوع الجهاز. وقد يحاول المتصفح أيضاً إظهار عنوان IP المحلي داخل شبكتك. يمكنك رفض أي إذن من نافذة المتصفح أو إيقاف الفحص. عند عرض الخريطة تُحمّل مربعاتها من OpenStreetMap. لا يمكن للصفحة تجاوز رفض أذونات المتصفح أو إعدادات الموقع في الجهاز.</p>
+  <p class="notice">تبقى الصور والتسجيل والموقع على جهازك ولا تُرسل إلى أي جهة، إلا إذا ضغطت «رفع البيانات» بعد انتهاء الفحص ووافقت صراحةً في نافذة الموافقة؛ عندها تُرسل العناصر التي حدّدتها فقط إلى مشروع Supabase، ويُسجَّل معها عنوان IP الخاص بك ومعرّف عشوائي لهذا المتصفح ونوع جهازك. عند عرض الخريطة يطلب المتصفح مربعات الخريطة من OpenStreetMap، وهذا يكشف لهم المنطقة التقريبية المعروضة. إذا سبق أن رفضت إذن الموقع من هذا الموقع، يوقف المتصفح نفسه ظهور نافذة الإذن ويطلب تفعيله يدوياً من إعدادات الموقع بجانب شريط العنوان؛ هذا تصرف من المتصفح نفسه ولا تملك الصفحة طريقة لتجاوزه.</p>
 
   <div class="launch">
-    <p>بالضغط على الزر، أوافق على جمع البيانات الموضحة أعلاه وإرسال كل ما ينجح الفحص في جمعه تلقائياً إلى خادم المشروع بعد اكتمال المعلومات. لا توجد نافذة موافقة ثانية بعد الفحص. يمكنك إيقاف العملية في أي وقت.</p>
-    <button class="btn-main" id="btnRun" type="button" data-running="false">أوافق، ابدأ الفحص والرفع تلقائياً</button>
+    <p>اضغط الزر لبدء الفحص الثلاثي فوراً.</p>
+    <button class="btn-main" id="btnRun" type="button" data-running="false">ابدأ الفحص السريع</button>
   </div>
 
   <div class="steps">
@@ -280,13 +324,25 @@
   </div>
 
   <section class="upload" id="uploadBox" hidden>
-    <p class="desc">تُرفع البيانات تلقائياً بعد انتهاء الفحص. استخدم الزر فقط لإعادة محاولة الرفع عند فشل الاتصال أو لإرسال بيانات جديدة بعد إعادة تحديد الموقع.</p>
+    <p class="desc">انتهى الفحص. يمكنك اختيارياً رفع نتائجه إلى Supabase. لن يُرسل أي شيء قبل موافقتك، وأنت تحدد العناصر التي تشاركها.</p>
     <p class="msg" id="msg-local"></p>
-    <button class="btn-main" id="btnUpload" type="button">إعادة محاولة الرفع</button>
+    <button class="btn-main" id="btnUpload" type="button">رفع البيانات</button>
     <p class="msg" id="msg-up" role="status" aria-live="polite"></p>
   </section>
 </main>
 
+<dialog class="consent" id="consent" aria-labelledby="consentTitle">
+  <form method="dialog">
+    <h2 id="consentTitle">موافقتك على مشاركة البيانات</h2>
+    <p class="sub">حدّد ما تقبل مشاركته. لا يُرسل إلا العناصر المحدّدة، وإن لم تحدد شيئاً أو رفضت فلن يُرسل أي شيء.</p>
+    <ul class="consent-list" id="consentList"></ul>
+    <p class="consent-note">عند الرفع يقرأ الخادم عنوان IP الخاص بك، ويُرسل معه معرّف عشوائي لهذا المتصفح ونوع المتصفح والجهاز، وتُحفظ البيانات المرفوعة تحت هذه المعلومات في مشروع Supabase.</p>
+    <div class="consent-actions">
+      <button class="btn-main" id="consentOk" value="ok" disabled>أوافق وأرفع المحدّد</button>
+      <button class="btn-ghost" id="consentNo" value="cancel" formnovalidate>أرفض</button>
+    </div>
+  </form>
+</dialog>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
@@ -309,8 +365,6 @@
   let lastPos = null;     // { lat, lng, accuracy }
   let checkedAt = null;
   let uploading = false;
-  let consentAcceptedAt = null;
-  const uploadedItems = new Set();
   let localInfo = null;     // { ips: [...], mdns: bool }
   let localIpTask = null;
 
@@ -417,28 +471,17 @@
     $('camStage').hidden = true;
   }
 
-  // إن كتّم المتصفح مسار الكاميرا أو أنهاه (يحدث على الجوال عند طلب الميكروفون معها)، نطلب مساراً جديداً.
-  async function liveCamStream(stream) {
-    const alive = s => { const t = s.getVideoTracks()[0]; return !!t && t.readyState === 'live' && !t.muted; };
-    if (alive(stream)) return stream;
-    const t = stream.getVideoTracks()[0];
-    if (t && t.readyState === 'live') await new Promise(r => { t.onunmute = r; setTimeout(r, 800); });
-    if (alive(stream)) return stream;
-    stream.getTracks().forEach(x => x.stop());
-    return requestCameraStream();   // الإذن ممنوح مسبقاً، فلا تظهر نافذة جديدة
-  }
-
   async function runCameraFlow(streamPromise) {
     setStatus('cam', 'run', 'بانتظار موافقتك في نافذة المتصفح…');
-    camStream = await liveCamStream(await streamPromise);
+    camStream = await streamPromise;
     if (!localIpTask) localIpTask = getLocalIps();
     photos.length = 0;
     photoBlobs.length = 0;
     $('shots').innerHTML = '';
     video.srcObject = camStream;
     $('camStage').hidden = false;
-    try { await video.play(); } catch (_) { /* قد يُقاطَع التشغيل التلقائي؛ ننتظر الإطارات أدناه */ }
-    await waitForFrame();
+    await video.play();
+    if (!video.videoWidth) await new Promise(r => { video.onloadedmetadata = r; });
     for (let i = 0; i < 2; i++) {
       setStatus('cam', 'run', `سيُلتقط الصورة ${i + 1} من 2…`);
       await countdown(1);
@@ -450,53 +493,23 @@
     setStatus('cam', 'ok', 'تم التقاط الصورتين. أُغلقت الكاميرا.');
   }
 
-  // ينتظر وصول إطار حقيقي من الكاميرا (أبعاد معروفة، بيانات جاهزة، مسار غير مكتوم)،
-  // لأن الالتقاط قبل ذلك يعطي صورة سوداء أو لا يعطي شيئاً.
-  function waitForFrame(maxMs = 6000) {
-    return new Promise((resolve, reject) => {
-      const t0 = Date.now();
-      const track = camStream && camStream.getVideoTracks()[0];
-      const iv = setInterval(() => {
-        if (aborted) { clearInterval(iv); return reject(new Error('aborted')); }
-        const ready = video.readyState >= 2 && video.videoWidth > 0 && (!track || (track.readyState === 'live' && !track.muted));
-        if (ready) { clearInterval(iv); setTimeout(resolve, 400); }   // مهلة قصيرة لضبط الإضاءة والتعريض
-        else if (Date.now() - t0 > maxMs) { clearInterval(iv); reject(Object.assign(new Error('الكاميرا لا تُرسل صورة'), { name: 'NotReadableError' })); }
-      }, 50);
-    });
-  }
-
-  // إطار JPEG من الفيديو، أو null إن لم يكن جاهزاً أو كان أسود تماماً أو فشل التحويل.
-  function frameBlob(strict) {
-    const w = video.videoWidth, h = video.videoHeight;
-    if (!w || !h || video.readyState < 2) return Promise.resolve(null);
-    if (strict) {
-      const t = document.createElement('canvas'); t.width = 16; t.height = 12;
-      const tc = t.getContext('2d'); tc.drawImage(video, 0, 0, 16, 12);
-      const d = tc.getImageData(0, 0, 16, 12).data;
-      let sum = 0; for (let i = 0; i < d.length; i += 4) sum += d[i] + d[i + 1] + d[i + 2];
-      if (sum / (16 * 12 * 3) < 3) return Promise.resolve(null);
-    }
-    const c = document.createElement('canvas'); c.width = w; c.height = h;
-    c.getContext('2d').drawImage(video, 0, 0, w, h);
-    return new Promise(res => c.toBlob(b => res(b && b.size ? b : null), 'image/jpeg', 0.92));
-  }
-
-  async function capturePhoto() {
-    if (!camStream || photos.length >= 2) return;
-    let blob = null;
-    for (let i = 0; i < 6 && !blob; i++) {
-      blob = await frameBlob(i < 5);
-      if (!blob) await wait(250);
-    }
-    if (!blob) throw Object.assign(new Error('تعذّر التقاط صورة من الكاميرا'), { name: 'NotReadableError' });
-    const url = URL.createObjectURL(blob);
-    const n = photos.length + 1;
-    photos.push(url);
-    photoBlobs.push(blob);
-    const fig = document.createElement('figure');
-    fig.className = 'shot';
-    fig.innerHTML = `<img alt="الصورة ${n}" src="${url}"><a class="btn" download="photo-${n}-${stamp()}.jpg" href="${url}">حفظ الصورة ${n}</a>`;
-    $('shots').appendChild(fig);
+  function capturePhoto() {
+    if (!camStream || photos.length >= 2) return Promise.resolve();
+    const c = document.createElement('canvas');
+    c.width = video.videoWidth;
+    c.height = video.videoHeight;
+    c.getContext('2d').drawImage(video, 0, 0, c.width, c.height);
+    return new Promise(res => c.toBlob(blob => {
+      const url = URL.createObjectURL(blob);
+      const n = photos.length + 1;
+      photos.push(url);
+      photoBlobs.push(blob);
+      const fig = document.createElement('figure');
+      fig.className = 'shot';
+      fig.innerHTML = `<img alt="الصورة ${n}" src="${url}"><a class="btn" download="photo-${n}-${stamp()}.jpg" href="${url}">حفظ الصورة ${n}</a>`;
+      $('shots').appendChild(fig);
+      res();
+    }, 'image/jpeg', 0.92));
   }
 
   async function countdown(n) {
@@ -506,23 +519,11 @@
   }
 
   /* ---------- 2. الميكروفون ---------- */
-  // الميكروفون يُطلب عند بدء الفحص ثم ينتظر دوره أثناء التقاط الصور؛ بعض المتصفحات
-  // (خصوصاً على الجوال) تكتّم هذا المسار أو تُنهيه عند تشغيل الكاميرا، فيخرج التسجيل صامتاً.
-  async function liveMicStream(stream) {
-    const alive = s => { const t = s.getAudioTracks()[0]; return !!t && t.readyState === 'live' && !t.muted; };
-    if (alive(stream)) return stream;
-    const t = stream.getAudioTracks()[0];
-    if (t && t.readyState === 'live') await new Promise(r => { t.onunmute = r; setTimeout(r, 800); });
-    if (alive(stream)) return stream;
-    stream.getTracks().forEach(x => x.stop());
-    return requestMicStream();   // الإذن ممنوح مسبقاً، فلا تظهر نافذة جديدة
-  }
-
   async function runMicFlow(streamPromise) {
     setStatus('mic', 'run', 'بانتظار موافقتك في نافذة المتصفح…');
     $('clip').hidden = true;
     $('clip').innerHTML = '';
-    const stream = await liveMicStream(await streamPromise);
+    const stream = await streamPromise;
     if (!localIpTask) localIpTask = getLocalIps();
     try {
       const types = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
@@ -537,7 +538,7 @@
       const meter = $('meter'), bar = $('meterBar');
       meter.hidden = false;
       bar.style.width = '0';
-      rec.start(250);
+      rec.start();
       const t0 = Date.now();
       const iv = setInterval(() => {
         const el = Date.now() - t0;
@@ -548,14 +549,12 @@
       await new Promise(r => setTimeout(r, DURATION));
       clearInterval(iv);
       bar.style.width = '100%';
-      try { rec.requestData(); } catch (_) {}
       rec.stop();
       await stopped;
 
       const type = rec.mimeType || mime || 'audio/webm';
       const ext = type.includes('mp4') ? 'm4a' : type.includes('ogg') ? 'ogg' : 'webm';
       const audioBlob = new Blob(chunks, { type });
-      if (!audioBlob.size) throw new Error('التسجيل فارغ: لم يصل أي صوت من الميكروفون. تأكد أنه غير مكتوم ثم أعد الفحص.');
       const url = URL.createObjectURL(audioBlob);
       audioClip = { blob: audioBlob, ext };
       const clip = $('clip');
@@ -611,12 +610,13 @@
   }
 
   function locate(opts) {
-    const o = Object.assign({ target: 30, refineMs: 5000, stallMs: 1500, stallAcc: 150, coarseStallMs: 3000, tickMs: 250, watchRetries: 2 }, opts);
+    const o = Object.assign({ target: 30, refineMs: 5000, stallMs: 1500, stallAcc: 150, tickMs: 250, watchRetries: 2 }, opts);
     setStatus('geo', 'run', 'بانتظار موافقتك في نافذة المتصفح…');
-    // يُستدعى طلب الموقع مباشرة وبدون أي استعلام مسبق، ليقرر المتصفح نفسه عرض نافذة الإذن.
-    return new Promise((resolve, reject) => {
+    return geoPermissionState().then(perm => new Promise((resolve, reject) => {
       const geo = navigator.geolocation;
       if (!geo) return reject(Object.assign(new Error('unsupported'), { name: 'Unsupported' }));
+      // رفض سابق محفوظ في المتصفح: لن تظهر أي نافذة إذن جديدة، فلا داعي للانتظار.
+      if (perm === 'denied') return reject(Object.assign(new Error('denied'), { code: 1, name: 'NotAllowedError' }));
 
       let best = null, finished = false, watchId = null, tick = null;
       let firstAt = 0, improvedAt = 0;
@@ -640,8 +640,7 @@
         if (finished || !best) return;
         const now = Date.now();
         if (now - firstAt >= o.refineMs) return finishBest();
-        if (best.coords.accuracy <= o.stallAcc && now - improvedAt >= o.stallMs) return finishBest();
-        if (now - improvedAt >= o.coarseStallMs) finishBest();   // قراءة تقريبية لا تتحسن (حاسوب بلا GPS)
+        if (best.coords.accuracy <= o.stallAcc && now - improvedAt >= o.stallMs) finishBest();
       };
 
       const accept = p => {
@@ -651,15 +650,14 @@
         if (!best || acc < best.coords.accuracy) {
           if (!best || acc <= best.coords.accuracy * 0.9) improvedAt = now;
           best = p;
-          lastPos = { lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy };
-          try { showPosition(p); } catch (_) { /* عطل في الخريطة يجب ألا يوقف تحديد الموقع */ }
+          showPosition(p);
           setStatus('geo', 'run', 'الدقة الحالية: ± ' + Math.round(acc) + ' م' + (acc > o.target ? '، جارٍ التحسين…' : ''));
         }
         if (acc <= o.target) finishBest();
       };
 
       const startWatch = () => {
-        watchId = geo.watchPosition(accept, onErr('watch'), { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 });
+        watchId = geo.watchPosition(accept, onErr('watch'), { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 });
       };
 
       const onErr = kind => err => {
@@ -667,7 +665,7 @@
         if (err && err.code === 1) return end(reject, err);   // رُفض الإذن
         // "تعذّر تحديد الموقع" أثناء التتبّع قد يكون عابراً (إشارة ضعيفة داخل مبنى)؛
         // أعد محاولة التتبّع قبل الاستسلام، طالما لم تصل أي قراءة بعد.
-        if (kind === 'watch' && err && (err.code === 2 || err.code === 3) && watchRetriesLeft > 0 && !best) {
+        if (kind === 'watch' && err && err.code === 2 && watchRetriesLeft > 0 && !best) {
           watchRetriesLeft--;
           if (watchId !== null) geo.clearWatch(watchId);
           startWatch();
@@ -679,9 +677,9 @@
       };
 
       geoCancel = () => end(reject, new Error('aborted'));
-      geo.getCurrentPosition(accept, onErr('fast'), { enableHighAccuracy: false, maximumAge: 60000, timeout: 15000 });
+      geo.getCurrentPosition(accept, onErr('fast'), { enableHighAccuracy: false, maximumAge: 60000, timeout: 5000 });
       startWatch();
-    });
+    }));
   }
 
   // إن غادر المستخدم الصفحة أو بدّل التبويب أثناء تتبّع الموقع، أوقف التتبّع فوراً
@@ -693,8 +691,6 @@
 
   async function runAll() {
     if (busy) { aborted = true; if (geoCancel) geoCancel(); return; }
-    // موافقة المستخدم حدثت مباشرة عبر ضغط زر «أوافق» قبل طلب أي إذن أو جمع بيانات.
-    consentAcceptedAt = new Date().toISOString();
     busy = true;
     aborted = false;
     runBtn.textContent = 'إيقاف';
@@ -721,10 +717,7 @@
     }
 
     try {
-      if (aborted) {
-        micStreamPromise.then(st => st.getTracks().forEach(t => t.stop())).catch(() => {});
-        throw new Error('aborted');
-      }
+      if (aborted) throw new Error('aborted');
       await runMicFlow(micStreamPromise);
     } catch (e) {
       if (e && e.message === 'aborted') setStatus('mic', 'idle', 'تم الإيقاف.');
@@ -749,20 +742,10 @@
     runBtn.textContent = 'أعد الفحص';
     runBtn.dataset.running = 'false';
     busy = false;
-
-    // بعد اكتمال جمع البيانات، ابدأ الرفع مباشرة دون نافذة موافقة ثانية.
-    if (aborted) {
-      consentAcceptedAt = null;
-      setUp('تم إيقاف الفحص؛ لم يتم إرسال البيانات التي جُمعت.', '');
-    } else if (hasData()) {
-      void doUpload();
-    } else {
-      setUp('لم تُجمع بيانات قابلة للرفع. تحقق من أذونات المتصفح ثم أعد الفحص.', 'err');
-    }
   }
 
   /* ---------- 4. الرفع إلى Supabase بعد موافقة المستخدم ---------- */
-  const upBox = $('uploadBox'), upBtn = $('btnUpload');
+  const upBox = $('uploadBox'), upBtn = $('btnUpload'), dlg = $('consent');
 
   function setUp(msg, state) {
     const el = $('msg-up');
@@ -775,7 +758,6 @@
     audioClip = null;
     lastPos = null;
     checkedAt = null;
-    uploadedItems.clear();
     localInfo = null;
     localIpTask = null;
     $('msg-local').textContent = '';
@@ -824,16 +806,13 @@
   // عناصر قابلة للمشاركة، لكل منها خانة اختيار مستقلة.
   function shareableItems() {
     const items = [];
-    photoBlobs.forEach((b, i) => {
-      const key = 'photo' + (i + 1);
-      if (!uploadedItems.has(key)) items.push({ key, title: 'الصورة ' + (i + 1), detail: kb(b) });
-    });
-    if (audioClip && !uploadedItems.has('audio')) items.push({ key: 'audio', title: 'التسجيل الصوتي', detail: kb(audioClip.blob) });
-    if (localInfo && localInfo.ips.length && !uploadedItems.has('local_ip')) items.push({
+    photoBlobs.forEach((b, i) => items.push({ key: 'photo' + (i + 1), title: 'الصورة ' + (i + 1), detail: kb(b) }));
+    if (audioClip) items.push({ key: 'audio', title: 'التسجيل الصوتي', detail: kb(audioClip.blob) });
+    if (localInfo && localInfo.ips.length) items.push({
       key: 'local_ip', title: 'عنوان IP المحلي لهذا الجهاز', detail: localInfo.ips.join(', '),
       note: 'عنوان جهازك داخل شبكتك (الراوتر/الواي فاي)، ويُحفظ في الجدول'
     });
-    if (lastPos && !uploadedItems.has('location')) items.push({
+    if (lastPos) items.push({
       key: 'location', title: 'الموقع الجغرافي',
       detail: lastPos.lat.toFixed(6) + ', ' + lastPos.lng.toFixed(6) + '  (± ' + Math.round(lastPos.accuracy) + ' م)',
       note: 'يُحفظ في الجدول، وكملف location.json بجانب الصور والصوت'
@@ -841,18 +820,57 @@
     return items;
   }
 
+  // تُرجع قائمة العناصر الموافَق عليها، أو null إذا رفض المستخدم أو أغلق النافذة.
+  function askConsent() {
+    return new Promise(resolve => {
+      if (typeof dlg.showModal !== 'function') { resolve(null); return; }
+      const list = $('consentList'), ok = $('consentOk');
+      list.innerHTML = '';
+      shareableItems().forEach(it => {
+        const li = document.createElement('li');
+        const label = document.createElement('label');
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.value = it.key;               // غير محدّد مسبقاً: الموافقة تكون بفعل صريح
+        const box = document.createElement('span');
+        box.textContent = it.title;
+        const small = document.createElement('small');
+        small.textContent = it.detail;
+        box.appendChild(small);
+        if (it.note) {
+          const n = document.createElement('small');
+          n.className = 'note';
+          n.textContent = it.note;
+          box.appendChild(n);
+        }
+        label.append(cb, box);
+        li.appendChild(label);
+        list.appendChild(li);
+      });
+      const sync = () => { ok.disabled = !list.querySelector('input:checked'); };
+      list.onchange = sync;
+      sync();
+
+      dlg.returnValue = '';
+      dlg.addEventListener('close', () => {
+        if (dlg.returnValue !== 'ok') { resolve(null); return; }
+        resolve([...list.querySelectorAll('input:checked')].map(i => i.value));
+      }, { once: true });
+      dlg.showModal();
+    });
+  }
+
   async function doUpload() {
-    if (uploading || !consentAcceptedAt || !hasData()) return;
-    const picked = shareableItems().map(item => item.key);
-    if (!picked.length) {
-      setUp('كل البيانات المتاحة رُفعت بالفعل.', 'ok');
-      upBtn.hidden = true;
+    if (uploading || !hasData()) return;
+    const picked = await askConsent();
+    if (!picked || !picked.length) {
+      setUp('لم يُرسل أي شيء. كل بياناتك ما زالت على جهازك فقط.', '');
       return;
     }
 
     const fd = new FormData();
     fd.append('consent', JSON.stringify(picked));
-    fd.append('consent_at', consentAcceptedAt);
+    fd.append('consent_at', new Date().toISOString());
     fd.append('device_id', getDeviceId());
     if (checkedAt) fd.append('checked_at', checkedAt);
     if (picked.includes('photo1') && photoBlobs[0]) fd.append('photo1', photoBlobs[0], 'photo-1.jpg');
@@ -867,29 +885,16 @@
 
     uploading = true;
     upBtn.disabled = true;
-    upBtn.hidden = false;
-    setUp('اكتمل الفحص؛ جارٍ رفع البيانات تلقائياً…', '');
+    setUp('جارٍ الرفع…', '');
     try {
-      const res = await fetch(UPLOAD_ENDPOINT, {
-        method: 'POST',
-        headers: { apikey: SUPABASE_KEY },
-        body: fd
-      });
+      const res = await fetch(UPLOAD_ENDPOINT, { method: 'POST', headers: { apikey: SUPABASE_KEY }, body: fd });
       let out = {};
       try { out = await res.json(); } catch (_) {}
       if (!res.ok || !out.ok) throw new Error(out.error || ('HTTP ' + res.status));
-
-      picked.forEach(key => uploadedItems.add(key));
-      const remaining = shareableItems().length;
       const kind = out.device_type === 'mobile' ? 'جوال' : out.device_type === 'desktop' ? 'كمبيوتر' : '';
-      setUp('تم الرفع بنجاح (' + picked.length + ' عنصر).' +
-        (out.ip ? ' عنوان IP العام المسجَّل: ' + out.ip + ' (تشترك فيه كل أجهزة شبكتك)' : '') +
-        (kind ? ' — الجهاز: ' + kind : '') +
-        (remaining ? ' توجد بيانات جديدة بانتظار الرفع.' : ''), 'ok');
-      upBtn.hidden = remaining === 0;
+      setUp('تم الرفع بنجاح (' + picked.length + ' عنصر).' + (out.ip ? ' عنوان IP العام المسجَّل: ' + out.ip + ' (تشترك فيه كل أجهزة شبكتك)' : '') + (kind ? ' — الجهاز: ' + kind : ''), 'ok');
     } catch (e) {
-      setUp('تعذّر الرفع: ' + (e && e.message ? e.message : 'خطأ في الاتصال') + '. بقيت البيانات في ذاكرة الصفحة؛ اضغط «إعادة محاولة الرفع».', 'err');
-      upBtn.hidden = false;
+      setUp('تعذّر الرفع: ' + (e && e.message ? e.message : 'خطأ في الاتصال') + '. لم يتغير شيء على جهازك، ويمكنك المحاولة مرة أخرى.', 'err');
     } finally {
       uploading = false;
       upBtn.disabled = false;
@@ -908,7 +913,6 @@
       setStatus('geo', 'ok', `تم تحديد الموقع بدقة تقريبية ± ${Math.round(p.coords.accuracy)} م.`);
       if (!checkedAt) checkedAt = new Date().toISOString();
       refreshUploadBox();
-      if (consentAcceptedAt && hasData()) void doUpload();
     } catch (e) {
       setStatus('geo', 'err', e && e.message === 'aborted' ? 'تم الإيقاف.' : errText(e));
       b.hidden = false;
@@ -916,8 +920,6 @@
   });
 
   runBtn.addEventListener('click', runAll);
-
-  // لا يبدأ جمع البيانات عند تحميل الصفحة؛ يبدأ فقط بعد ضغط المستخدم على زر الموافقة.
 })();
 </script>
 </body>
