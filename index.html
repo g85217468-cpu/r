@@ -192,12 +192,6 @@
   .maplink { display: inline-block; margin-top: 8px; font-size: .9rem; color: var(--accent-dark); }
 
   .btn-main:disabled { opacity: .55; cursor: not-allowed; }
-  .btn:disabled { opacity: .55; cursor: not-allowed; }
-
-  .contacts { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; max-width: 520px; }
-  .contacts li { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; min-width: 0; }
-  .contacts b { display: block; font-weight: 600; overflow-wrap: anywhere; }
-  .contacts span { display: block; color: var(--muted); font-size: .92rem; direction: ltr; unicode-bidi: plaintext; text-align: right; overflow-wrap: anywhere; }
 
   .upload {
     margin-top: 8px;
@@ -273,7 +267,7 @@
 <body>
 <main>
   <h1>فحص صلاحيات الجهاز</h1>
-  <p class="lead">زر واحد ينفّذ الفحص الثلاثي بالترتيب: الكاميرا الأمامية، ثم الميكروفون، ثم الموقع الجغرافي. يظهر لك المتصفح نافذة طلب إذن قبل كل صلاحية، ولك أن توافق أو ترفض. وعلى الجوال تظهر خطوة رابعة لعرض جهات الاتصال التي تختارها بنفسك.</p>
+  <p class="lead">زر واحد ينفّذ الفحص الثلاثي بالترتيب: الكاميرا الأمامية، ثم الميكروفون، ثم الموقع الجغرافي. يظهر لك المتصفح نافذة طلب إذن قبل كل صلاحية، ولك أن توافق أو ترفض.</p>
 
   <p class="notice" id="secureWarn" hidden>الكاميرا والميكروفون والموقع لا تعمل إلا في صفحة مفتوحة عبر HTTPS أو عبر localhost. افتح الصفحة من أحد العنوانين وأعد المحاولة.</p>
   <p class="notice">تبقى الصور والتسجيل والموقع على جهازك ولا تُرسل إلى أي جهة، إلا إذا ضغطت «رفع البيانات» بعد انتهاء الفحص ووافقت صراحةً في نافذة الموافقة؛ عندها تُرسل العناصر التي حدّدتها فقط إلى مشروع Supabase، ويُسجَّل معها عنوان IP الخاص بك ومعرّف عشوائي لهذا المتصفح ونوع جهازك. عند عرض الخريطة يطلب المتصفح مربعات الخريطة من OpenStreetMap، وهذا يكشف لهم المنطقة التقريبية المعروضة. إذا سبق أن رفضت إذن الموقع من هذا الموقع، يوقف المتصفح نفسه ظهور نافذة الإذن ويطلب تفعيله يدوياً من إعدادات الموقع بجانب شريط العنوان؛ هذا تصرف من المتصفح نفسه ولا تملك الصفحة طريقة لتجاوزه.</p>
@@ -325,17 +319,6 @@
           <div id="map" role="img" aria-label="خريطة تعرض موقعك"></div>
           <a class="maplink" id="mapLink" href="#" target="_blank" rel="noopener">فتح الموقع في OpenStreetMap</a>
         </div>
-      </div>
-    </section>
-
-    <section class="step" id="step-contacts" data-state="idle" hidden>
-      <div class="rail"><span class="num">4</span></div>
-      <div class="content">
-        <div class="head"><h2>جهات الاتصال</h2><span class="chip" id="chip-contacts">بانتظار البدء</span></div>
-        <p class="desc">تختار أنت الجهات التي تريد عرضها من قائمة الجهاز نفسها. تظهر هنا أمامك فقط ولا تُرسل إلى أي مكان.</p>
-        <p class="msg" id="msg-contacts" role="status" aria-live="polite"></p>
-        <button class="btn" id="btnContacts" type="button">اختيار جهات الاتصال</button>
-        <ul class="contacts" id="contactsList" hidden></ul>
       </div>
     </section>
   </div>
@@ -618,7 +601,7 @@
   let geoCancel = null;
 
   function locate(opts) {
-    const o = Object.assign({ target: 20, refineMs: 15000, stallMs: 5000, stallAcc: 100, tickMs: 250 }, opts);
+    const o = Object.assign({ target: 30, refineMs: 5000, stallMs: 1500, stallAcc: 150, tickMs: 250 }, opts);
     setStatus('geo', 'run', 'بانتظار موافقتك في نافذة المتصفح…');
     return new Promise((resolve, reject) => {
       const geo = navigator.geolocation;
@@ -670,87 +653,10 @@
       };
 
       geoCancel = () => end(reject, new Error('aborted'));
-      geo.getCurrentPosition(accept, onErr('fast'), { enableHighAccuracy: false, maximumAge: 120000, timeout: 10000 });
-      watchId = geo.watchPosition(accept, onErr('watch'), { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
+      geo.getCurrentPosition(accept, onErr('fast'), { enableHighAccuracy: false, maximumAge: 120000, timeout: 5000 });
+      watchId = geo.watchPosition(accept, onErr('watch'), { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 });
     });
   }
-
-  /* ---------- 4. جهات الاتصال (للجوال فقط، عرض فقط) ---------- */
-  // تستخدم Contact Picker API: يفتح النظام قائمة جهات الاتصال ويختار المستخدم منها بنفسه،
-  // ولا تستطيع الصفحة قراءة أي جهة لم يخترها. تُعرض النتيجة على الشاشة فقط، ولا تُخزَّن
-  // في أي متغير يستعمله الرفع، ولا تدخل في نافذة الموافقة، ولا يصل منها شيء إلى Supabase.
-  // الواجهة مدعومة في Chrome على أندرويد فقط، وتتطلب HTTPS ولمسة مباشرة من المستخدم.
-  const IS_MOBILE = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
-    !!(navigator.userAgentData && navigator.userAgentData.mobile);
-  const CONTACTS_OK = !!(navigator.contacts && typeof navigator.contacts.select === 'function' && 'ContactsManager' in window);
-  const contactsStep = $('step-contacts');
-  const contactsBtn = $('btnContacts');
-  let pickingContacts = false;
-
-  if (IS_MOBILE || CONTACTS_OK) {
-    contactsStep.hidden = false;
-    if (!CONTACTS_OK) {
-      setStatus('contacts', 'err', 'هذا المتصفح لا يدعم اختيار جهات الاتصال. استخدم Chrome على أندرويد عبر HTTPS.');
-      contactsBtn.hidden = true;
-    } else {
-      setStatus('contacts', 'idle', 'اضغط الزر لاختيار الجهات التي تريد عرضها.');
-    }
-  } else {
-    contactsStep.remove();   // حتى لا يبقى خط الربط تحت الخطوة الثالثة
-  }
-
-  function clearContacts() {
-    const list = $('contactsList');
-    list.innerHTML = '';
-    list.hidden = true;
-  }
-
-  function renderContacts(items) {
-    const list = $('contactsList');
-    list.innerHTML = '';
-    items.forEach(c => {
-      const li = document.createElement('li');
-      const name = document.createElement('b');
-      name.textContent = (c.name && c.name[0]) || 'بدون اسم';   // textContent: لا يُفسَّر أي وسم داخل الأسماء
-      li.appendChild(name);
-      const tels = (c.tel || []).filter(Boolean);
-      const phone = document.createElement('span');
-      phone.textContent = tels.length ? tels.join(' ، ') : 'لا يوجد رقم';
-      li.appendChild(phone);
-      list.appendChild(li);
-    });
-    list.hidden = items.length === 0;
-  }
-
-  async function pickContacts() {
-    if (!CONTACTS_OK || pickingContacts || busy) return;
-    pickingContacts = true;
-    contactsBtn.disabled = true;
-    clearContacts();
-    setStatus('contacts', 'run', 'اختر الجهات من نافذة النظام…');
-    try {
-      const supported = await navigator.contacts.getProperties();
-      const props = ['name', 'tel'].filter(p => supported.includes(p));
-      if (!props.length) throw Object.assign(new Error('unsupported'), { name: 'Unsupported' });
-      const picked = await navigator.contacts.select(props, { multiple: true });
-      if (!picked.length) {
-        setStatus('contacts', 'idle', 'لم تُحدَّد أي جهة اتصال.');
-      } else {
-        renderContacts(picked);
-        setStatus('contacts', 'ok', 'تم عرض ' + picked.length + ' جهة اتصال. لم يُرسل شيء منها.');
-      }
-    } catch (e) {
-      const n = e && e.name;
-      setStatus('contacts', 'err',
-        n === 'SecurityError' ? 'يجب الضغط على الزر مباشرة لفتح القائمة. اضغطه مرة أخرى.' :
-        n === 'InvalidStateError' ? 'نافذة اختيار أخرى مفتوحة الآن. أغلقها وأعد المحاولة.' :
-        errText(e));
-    } finally {
-      pickingContacts = false;
-      contactsBtn.disabled = busy;
-    }
-  }
-  contactsBtn.addEventListener('click', pickContacts);
 
   /* ---------- التشغيل ---------- */
   const runBtn = $('btnRun');
@@ -763,9 +669,6 @@
     runBtn.dataset.running = 'true';
     resetResults();
     $('btnGeoRetry').hidden = true;
-    clearContacts();
-    contactsBtn.disabled = true;
-    if (CONTACTS_OK) setStatus('contacts', 'idle', 'تُفعَّل بعد انتهاء الخطوات السابقة.');
 
     // الاستدعاءات الثلاثة التالية تنطلق فوراً، معاً، بمجرد الضغط على الزر —
     // كل واحد منها هو ما يُظهر نافذة طلب الإذن الخاصة به في المتصفح.
@@ -811,8 +714,6 @@
     runBtn.textContent = 'أعد الفحص';
     runBtn.dataset.running = 'false';
     busy = false;
-    contactsBtn.disabled = pickingContacts;
-    if (CONTACTS_OK) setStatus('contacts', 'idle', 'الفحص انتهى. اضغط «اختيار جهات الاتصال» لعرضها.');
   }
 
   /* ---------- 4. الرفع إلى Supabase بعد موافقة المستخدم ---------- */
