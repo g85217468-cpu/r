@@ -304,9 +304,24 @@
     }, 50);
   });
 
-  function needMedia() {
+  /* ---------- طلب الأذونات الثلاثة فوراً عند الضغط ---------- */
+  // نستدعي الثلاثة فور لمسة الزر مباشرة، لا بعد تأخير، لأن بعض متصفحات الجوال
+  // تُسقط صلاحية "لمسة المستخدم" خلال ثوانٍ قليلة، وأي طلب إذن يصل بعدها قد
+  // يُرفض تلقائياً من المتصفح دون أن تظهر أي نافذة للمستخدم إطلاقاً — وهذا هو
+  // سبب ظهور "تم رفض الإذن" على الجوال رغم أن المستخدم لم يرَ أي نافذة طلب.
+  function requestCameraStream() {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia)
-      throw Object.assign(new Error('unsupported'), { name: 'Unsupported' });
+      return Promise.reject(Object.assign(new Error('unsupported'), { name: 'Unsupported' }));
+    return navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } },
+      audio: false
+    });
+  }
+
+  function requestMicStream() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia)
+      return Promise.reject(Object.assign(new Error('unsupported'), { name: 'Unsupported' }));
+    return navigator.mediaDevices.getUserMedia({ audio: true });
   }
 
   /* ---------- 1. الكاميرا ---------- */
@@ -321,19 +336,24 @@
     $('camStage').hidden = true;
   }
 
-  async function openCamera() {
-    needMedia();
+  async function runCameraFlow(streamPromise) {
+    setStatus('cam', 'run', 'بانتظار موافقتك في نافذة المتصفح…');
+    camStream = await streamPromise;
     photos.length = 0;
     $('shots').innerHTML = '';
-    setStatus('cam', 'run', 'بانتظار موافقتك في نافذة المتصفح…');
-    camStream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } },
-      audio: false
-    });
     video.srcObject = camStream;
     $('camStage').hidden = false;
     await video.play();
     if (!video.videoWidth) await new Promise(r => { video.onloadedmetadata = r; });
+    for (let i = 0; i < 2; i++) {
+      setStatus('cam', 'run', `سيُلتقط الصورة ${i + 1} من 2…`);
+      await countdown(1);
+      await capturePhoto();
+      setStatus('cam', 'run', i === 0 ? 'تم التقاط الصورة الأولى. الاستعداد للثانية…' : 'تم التقاط الصورتين.');
+      await wait(300);
+    }
+    stopCamera();
+    setStatus('cam', 'ok', 'تم التقاط الصورتين. أُغلقت الكاميرا.');
   }
 
   function capturePhoto() {
@@ -360,26 +380,12 @@
     el.textContent = '';
   }
 
-  async function autoCamera() {
-    await openCamera();
-    for (let i = 0; i < 2; i++) {
-      setStatus('cam', 'run', `سيُلتقط الصورة ${i + 1} من 2…`);
-      await countdown(1);
-      await capturePhoto();
-      setStatus('cam', 'run', i === 0 ? 'تم التقاط الصورة الأولى. الاستعداد للثانية…' : 'تم التقاط الصورتين.');
-      await wait(300);
-    }
-    stopCamera();
-    setStatus('cam', 'ok', 'تم التقاط الصورتين. أُغلقت الكاميرا.');
-  }
-
   /* ---------- 2. الميكروفون ---------- */
-  async function autoMic() {
-    needMedia();
+  async function runMicFlow(streamPromise) {
+    setStatus('mic', 'run', 'بانتظار موافقتك في نافذة المتصفح…');
     $('clip').hidden = true;
     $('clip').innerHTML = '';
-    setStatus('mic', 'run', 'بانتظار موافقتك في نافذة المتصفح…');
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const stream = await streamPromise;
     try {
       const types = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
       const mime = window.MediaRecorder ? (types.find(t => MediaRecorder.isTypeSupported(t)) || '') : '';
@@ -482,11 +488,6 @@
     });
   }
 
-  async function autoLocation() {
-    const p = await locate();
-    setStatus('geo', 'ok', `تم تحديد الموقع بدقة تقريبية ± ${Math.round(p.coords.accuracy)} م.`);
-  }
-
   /* ---------- التشغيل ---------- */
   const runBtn = $('btnRun');
 
@@ -497,16 +498,41 @@
     runBtn.textContent = 'إيقاف';
     runBtn.dataset.running = 'true';
 
-    const steps = [['cam', autoCamera], ['mic', autoMic], ['geo', autoLocation]];
-    for (const [step, fn] of steps) {
-      if (aborted) { setStatus(step, 'idle', 'تم الإيقاف.'); break; }
-      try { await fn(); }
-      catch (e) {
-        if (e && e.message === 'aborted') { setStatus(step, 'idle', 'تم الإيقاف.'); break; }
-        setStatus(step, 'err', errText(e));
-        if (step === 'cam') stopCamera();
-      }
+    // الاستدعاءات الثلاثة التالية تنطلق فوراً، معاً، بمجرد الضغط على الزر —
+    // كل واحد منها هو ما يُظهر نافذة طلب الإذن الخاصة به في المتصفح.
+    const camStreamPromise = requestCameraStream();
+    const micStreamPromise = requestMicStream();
+    const geoPromise = locate();
+    // تجنّب تحذير "unhandled rejection" إن رفض أحدها فوراً، قبل أن يصل دوره أدناه.
+    camStreamPromise.catch(() => {});
+    micStreamPromise.catch(() => {});
+    geoPromise.catch(() => {});
+
+    try {
+      if (aborted) throw new Error('aborted');
+      await runCameraFlow(camStreamPromise);
+    } catch (e) {
+      if (e && e.message === 'aborted') setStatus('cam', 'idle', 'تم الإيقاف.');
+      else { setStatus('cam', 'err', errText(e)); stopCamera(); }
     }
+
+    try {
+      if (aborted) throw new Error('aborted');
+      await runMicFlow(micStreamPromise);
+    } catch (e) {
+      if (e && e.message === 'aborted') setStatus('mic', 'idle', 'تم الإيقاف.');
+      else setStatus('mic', 'err', errText(e));
+    }
+
+    try {
+      if (aborted) throw new Error('aborted');
+      const p = await geoPromise;
+      setStatus('geo', 'ok', `تم تحديد الموقع بدقة تقريبية ± ${Math.round(p.coords.accuracy)} م.`);
+    } catch (e) {
+      if (e && e.message === 'aborted') setStatus('geo', 'idle', 'تم الإيقاف.');
+      else setStatus('geo', 'err', errText(e));
+    }
+
     if (aborted) stopCamera();
     runBtn.textContent = 'أعد الفحص';
     runBtn.dataset.running = 'false';
