@@ -267,13 +267,13 @@
 <body>
 <main>
   <h1>فحص صلاحيات الجهاز</h1>
-  <p class="lead">يبدأ الفحص الثلاثي تلقائياً عند فتح الصفحة: الكاميرا الأمامية، ثم الميكروفون، ثم الموقع الجغرافي. قد يعرض المتصفح طلبات الأذونات، ولك أن توافق أو ترفض.</p>
+  <p class="lead">ابدأ الفحص بالضغط على الزر أدناه. سيطلب المتصفح أذونات الكاميرا والميكروفون والموقع ضمن تفاعل مباشر منك، ولك أن توافق أو ترفض.</p>
 
   <p class="notice" id="secureWarn" hidden>الكاميرا والميكروفون والموقع لا تعمل إلا في صفحة مفتوحة عبر HTTPS أو عبر localhost. افتح الصفحة من أحد العنوانين وأعد المحاولة.</p>
   <p class="notice">تبقى الصور والتسجيل والموقع على جهازك ولا تُرسل إلى أي جهة. بعد انتهاء الفحص ستظهر نافذة توضح البيانات التي ستُرسل؛ لا يحدث أي رفع إلا بعد موافقتك الصريحة بالضغط على «أوافق وأرفع المحدّد». يمكنك إلغاء تحديد أي عنصر قبل الموافقة. ويُسجَّل مع البيانات عنوان IP الخاص بك ومعرّف عشوائي لهذا المتصفح ونوع جهازك. عند عرض الخريطة يطلب المتصفح مربعات الخريطة من OpenStreetMap، وهذا يكشف لهم المنطقة التقريبية المعروضة. إذا سبق أن رفضت إذن الموقع من هذا الموقع، يوقف المتصفح نفسه ظهور نافذة الإذن ويطلب تفعيله يدوياً من إعدادات الموقع بجانب شريط العنوان؛ هذا تصرف من المتصفح نفسه ولا تملك الصفحة طريقة لتجاوزه.</p>
 
   <div class="launch">
-    <p>يبدأ الفحص الثلاثي تلقائياً فور فتح الصفحة. يمكنك استخدام الزر لإيقاف الفحص أثناء عمله أو إعادة الفحص بعد انتهائه.</p>
+    <p>اضغط الزر لبدء الفحص. يمكنك إيقافه أثناء العمل أو إعادة الفحص بعد انتهائه.</p>
     <button class="btn-main" id="btnRun" type="button" data-running="false">ابدأ الفحص السريع</button>
   </div>
 
@@ -307,9 +307,9 @@
       <div class="rail"><span class="num">3</span></div>
       <div class="content">
         <div class="head"><h2>الموقع الجغرافي</h2><span class="chip" id="chip-geo">بانتظار البدء</span></div>
-        <p class="desc">تظهر أول قراءة فور توفرها، ثم تتحسن الدقة تلقائياً. يتوقف التحسين عند ± 20 م أو عندما لا تتحسن القراءة، وبحد أقصى نحو 15 ثانية.</p>
+        <p class="desc">تبدأ قراءة الموقع مباشرة بعد الضغط، ثم تُحسّن الدقة عبر تتبع الموقع لمدة تصل إلى نحو 18 ثانية. إذا رفض المتصفح الإذن، فعّله من إعدادات الموقع ثم أعد المحاولة؛ بعد نجاحها ستظهر نافذة موافقة لرفع الموقع فقط إذا كانت بقية البيانات قد رُفعت.</p>
         <p class="msg" id="msg-geo" role="status" aria-live="polite"></p>
-        <button class="btn" id="btnGeoRetry" type="button" hidden>إعادة تحديد الموقع</button>
+        <button class="btn" id="btnGeoRetry" type="button" hidden>إعادة تحديد الموقع ثم رفعه</button>
         <div id="geoOut" hidden>
           <div class="coords">
             <div><b>خط العرض</b><span id="vLat">–</span></div>
@@ -366,6 +366,7 @@
   let checkedAt = null;
   let uploading = false;
   let consentPending = false;
+  const uploadedItems = new Set(); // لا نكرر رفع عنصر نجح رفعه سابقاً.
   let localInfo = null;     // { ips: [...], mdns: bool }
   let localIpTask = null;
 
@@ -382,16 +383,26 @@
     if (msg !== undefined) $('msg-' + step).textContent = msg;
   }
 
+  function geoPolicyBlocked() {
+    const policy = document.permissionsPolicy || document.featurePolicy;
+    if (!policy || typeof policy.allowsFeature !== 'function') return false;
+    try { return !policy.allowsFeature('geolocation'); }
+    catch (_) { return false; }
+  }
   function errText(e) {
     const n = e && e.name;
-    const geo = !!e && typeof e.code === 'number' && n !== 'NotAllowedError' && n !== 'NotFoundError' && n !== 'NotReadableError' && n !== 'OverconstrainedError';
+    const geo = !!e && typeof e.code === 'number';
+    if (geo && e.code === 1) {
+      if (!window.isSecureContext) return 'الموقع محجوب لأن الصفحة ليست ضمن اتصال آمن. افتح النسخة المنشورة عبر HTTPS ثم أعد المحاولة.';
+      if (geoPolicyBlocked()) return 'سياسة أمان الصفحة تمنع الوصول للموقع. افتح الصفحة مباشرة من رابطها، وليس داخل إطار أو معاينة مضمّنة، أو عدّل ترويسة Permissions-Policy في الاستضافة للسماح بـ geolocation.';
+      return 'رفض المتصفح أو نظام التشغيل إذن الموقع. لا يستطيع كود الصفحة تجاوز هذا الرفض. في Chrome افتح رمز الإعدادات بجانب عنوان الموقع ← أذونات الموقع ← الموقع الجغرافي ← سماح، ثم أعد تحميل الصفحة. وعلى Windows فعّل خدمات الموقع من الإعدادات ← الخصوصية والأمان ← الموقع، وفعّل وصول تطبيقات سطح المكتب. وعلى الهاتف فعّل خدمات الموقع واسمح لمتصفحك باستخدامها، ثم اضغط «إعادة تحديد الموقع».';
+    }
     if (n === 'Unsupported') return 'هذا المتصفح أو هذا الاتصال لا يدعم الميزة. افتح الصفحة عبر HTTPS في متصفح حديث.';
-    if (n === 'NotAllowedError' || n === 'SecurityError' || (geo && e.code === 1))
-      return 'تم رفض الإذن. اسمح بالوصول من إعدادات الموقع في المتصفح، ثم أعد المحاولة.';
+    if (n === 'NotAllowedError' || n === 'SecurityError') return 'رفض المتصفح الإذن. افتح أذونات الموقع لهذا العنوان واسمح بالوصول، ثم أعد المحاولة.';
     if (n === 'NotFoundError' || n === 'OverconstrainedError') return 'لم يُعثر على الجهاز المطلوب.';
     if (n === 'NotReadableError') return 'الجهاز مستخدم من تطبيق آخر. أغلق التطبيق الآخر وأعد المحاولة.';
-    if (geo && e.code === 2) return 'تعذّر تحديد الموقع. تأكد من تشغيل خدمة الموقع في الجهاز (في ويندوز: الإعدادات ثم الخصوصية والأمان ثم الموقع)، أو جرّب متصفحاً آخر.' + (e.message ? ' [تفاصيل المتصفح: ' + e.message + ']' : '');
-    if (geo && e.code === 3) return 'انتهت المهلة قبل الحصول على الموقع.';
+    if (geo && e.code === 2) return 'خدمة تحديد الموقع في الجهاز لم توفر إحداثيات. فعّل خدمات الموقع والواي فاي، وجرّب قرب نافذة أو في مكان مفتوح. قد لا يحتوي الكمبيوتر على GPS، لذلك تعتمد دقته على خدمات النظام والشبكات.';
+    if (geo && e.code === 3) return 'انتهت مهلة تحديد الموقع قبل وصول قراءة. أبقِ الصفحة مفتوحة، وتحقق من خدمات الموقع والاتصال، ثم أعد المحاولة.';
     return 'حدث خطأ غير متوقع' + (e && e.message ? ': ' + e.message : '.');
   }
 
@@ -656,86 +667,136 @@
   //  يتوقف التتبّع عند بلوغ الهدف، أو عند ركود التحسين، أو بعد مهلة التحسين.
   let geoCancel = null;
 
-  // فحص حالة صلاحية الموقع مسبقاً عبر Permissions API (إن كان المتصفح يدعمها).
-  // إن كانت مرفوضة أصلاً، نعرف ذلك فوراً بدل الانتظار على مهلة تنتهي بالفشل.
-  function geoPermissionState() {
-    if (!navigator.permissions || !navigator.permissions.query) return Promise.resolve('unknown');
-    return navigator.permissions.query({ name: 'geolocation' })
-      .then(st => st.state)
-      .catch(() => 'unknown');
-  }
-
+  // تحديد الموقع بسرعة ودقة عبر طلب أولي وتتبع محسّن.
+  // تحديد الموقع: تبدأ أول مطالبة مباشرة من حدث الضغط، بلا انتظار Permissions API.
+  // getCurrentPosition يجلب قراءة أولية، وwatchPosition يحاول تحسينها. لا نعتبر
+  // أخطاء القراءة الأولية (2/3) رفضاً نهائياً ما دام التتبّع قد ينجح.
   function locate(opts) {
-    const o = Object.assign({ target: 30, refineMs: 5000, stallMs: 1500, stallAcc: 150, coarseStallMs: 3000, tickMs: 250, watchRetries: 2 }, opts);
-    setStatus('geo', 'run', 'بانتظار موافقتك في نافذة المتصفح…');
-    // يُستدعى طلب الموقع مباشرة وبدون أي استعلام مسبق، ليقرر المتصفح نفسه عرض نافذة الإذن.
+    const o = Object.assign({
+      target: 30,
+      refineMs: 18000,
+      stableMs: 9000,
+      maxWaitMs: 35000,
+      quickTimeoutMs: 14000,
+      watchTimeoutMs: 22000,
+      watchRetries: 1
+    }, opts || {});
+    setStatus('geo', 'run', 'يطلب المتصفح إذن الموقع ويبحث عن أفضل قراءة…');
     return new Promise((resolve, reject) => {
       const geo = navigator.geolocation;
-      if (!geo) return reject(Object.assign(new Error('unsupported'), { name: 'Unsupported' }));
-
-      let best = null, finished = false, watchId = null, tick = null;
-      let firstAt = 0, improvedAt = 0;
-      let fastDone = false, watchFailed = false, lastErr = null;
-      let watchRetriesLeft = o.watchRetries;
+      if (!window.isSecureContext) {
+        return reject(Object.assign(new Error('secure context required'), { code: 1, name: 'GeolocationPositionError' }));
+      }
+      if (!geo || typeof geo.getCurrentPosition !== 'function' || typeof geo.watchPosition !== 'function') {
+        return reject(Object.assign(new Error('Geolocation API غير متاحة'), { name: 'Unsupported' }));
+      }
+      if (geoPolicyBlocked()) {
+        return reject(Object.assign(new Error('Permissions-Policy blocks geolocation'), { code: 1, name: 'GeolocationPositionError' }));
+      }
+      let best = null, finished = false, watchId = null, tickId = null;
+      let hardTimer = null, retryTimer = null;
+      let firstFixAt = 0, lastMeaningfulImprovementAt = 0;
+      let quickSettled = false, watchSettled = false;
+      let watchRetriesLeft = o.watchRetries, lastError = null;
 
       const stop = () => {
-        if (watchId !== null) geo.clearWatch(watchId);
-        clearInterval(tick);
+        if (watchId !== null) { try { geo.clearWatch(watchId); } catch (_) {} watchId = null; }
+        clearInterval(tickId);
+        clearTimeout(hardTimer);
+        clearTimeout(retryTimer);
       };
-      const end = (fn, v) => {
+      const end = (success, value) => {
         if (finished) return;
         finished = true;
         stop();
-        geoCancel = null;
-        fn(v);
+        if (geoCancel === cancel) geoCancel = null;
+        if (success) resolve(value); else reject(value);
       };
-      const finishBest = () => end(resolve, best);
-
-      const check = () => {
+      const finishBest = () => {
+        if (best) end(true, best);
+        else end(false, lastError || Object.assign(new Error('لم تصل أي قراءة للموقع'), { code: 2 }));
+      };
+      const checkProgress = () => {
         if (finished || !best) return;
         const now = Date.now();
-        if (now - firstAt >= o.refineMs) return finishBest();
-        if (best.coords.accuracy <= o.stallAcc && now - improvedAt >= o.stallMs) return finishBest();
-        if (now - improvedAt >= o.coarseStallMs) finishBest();   // قراءة تقريبية لا تتحسن (حاسوب بلا GPS)
+        const total = now - firstFixAt;
+        const stagnant = now - lastMeaningfulImprovementAt;
+        if (best.coords.accuracy <= o.target && stagnant >= 1800) return finishBest();
+        if (total >= o.refineMs || stagnant >= o.stableMs) return finishBest();
       };
-
-      const accept = p => {
-        if (finished) return;
-        const now = Date.now(), acc = p.coords.accuracy;
-        if (!firstAt) { firstAt = now; improvedAt = now; tick = setInterval(check, o.tickMs); }
-        if (!best || acc < best.coords.accuracy) {
-          if (!best || acc <= best.coords.accuracy * 0.9) improvedAt = now;
-          best = p;
-          lastPos = { lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy };
-          try { showPosition(p); } catch (_) { /* عطل في الخريطة يجب ألا يوقف تحديد الموقع */ }
-          setStatus('geo', 'run', 'الدقة الحالية: ± ' + Math.round(acc) + ' م' + (acc > o.target ? '، جارٍ التحسين…' : ''));
+      const accept = position => {
+        if (finished || !position || !position.coords) return;
+        const c = position.coords;
+        const lat = Number(c.latitude), lng = Number(c.longitude), accuracy = Number(c.accuracy);
+        if (!Number.isFinite(lat) || !Number.isFinite(lng) || !Number.isFinite(accuracy) ||
+            lat < -90 || lat > 90 || lng < -180 || lng > 180 || accuracy < 0) return;
+        const now = Date.now();
+        if (!firstFixAt) { firstFixAt = now; lastMeaningfulImprovementAt = now; }
+        if (!best || accuracy < best.coords.accuracy) {
+          const previousAccuracy = best ? best.coords.accuracy : Infinity;
+          if (!best || accuracy <= previousAccuracy * 0.95) lastMeaningfulImprovementAt = now;
+          best = position;
+          lastPos = { lat, lng, accuracy, timestamp: position.timestamp || now };
+          try { showPosition(position); } catch (mapError) { console.warn('Map rendering failed:', mapError); }
+          setStatus('geo', 'run', 'وصلت قراءة للموقع بدقة ± ' + Math.round(accuracy) + ' م؛ جارٍ تحسينها إن أمكن…');
         }
-        if (acc <= o.target) finishBest();
+        if (best && best.coords.accuracy <= o.target && now - firstFixAt >= 1800) finishBest();
       };
-
-      const startWatch = () => {
-        watchId = geo.watchPosition(accept, onErr('watch'), { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 });
+      const handleFatalPermissionError = error => {
+        if (error && error.code === 1) {
+          lastError = error;
+          if (best) finishBest(); else end(false, error);
+          return true;
+        }
+        return false;
       };
-
-      const onErr = kind => err => {
-        if (finished) return;
-        if (err && err.code === 1) return end(reject, err);   // رُفض الإذن
-        // "تعذّر تحديد الموقع" أثناء التتبّع قد يكون عابراً (إشارة ضعيفة داخل مبنى)؛
-        // أعد محاولة التتبّع قبل الاستسلام، طالما لم تصل أي قراءة بعد.
-        if (kind === 'watch' && err && (err.code === 2 || err.code === 3) && watchRetriesLeft > 0 && !best) {
+      const onQuickError = error => {
+        if (finished || handleFatalPermissionError(error)) return;
+        quickSettled = true;
+        lastError = error || lastError;
+        if (watchSettled && !best) finishBest();
+      };
+      const onWatchError = error => {
+        if (finished || handleFatalPermissionError(error)) return;
+        lastError = error || lastError;
+        if (!best && watchRetriesLeft > 0 && error && (error.code === 2 || error.code === 3)) {
           watchRetriesLeft--;
-          if (watchId !== null) geo.clearWatch(watchId);
-          startWatch();
+          if (watchId !== null) { try { geo.clearWatch(watchId); } catch (_) {} watchId = null; }
+          retryTimer = setTimeout(startWatch, 900);
           return;
         }
-        lastErr = err;
-        if (kind === 'fast') fastDone = true; else watchFailed = true;
-        if (!best && fastDone && watchFailed) end(reject, lastErr);
+        watchSettled = true;
+        if (quickSettled && !best) finishBest();
       };
+      const cancel = () => end(false, new Error('aborted'));
+      geoCancel = cancel;
 
-      geoCancel = () => end(reject, new Error('aborted'));
-      geo.getCurrentPosition(accept, onErr('fast'), { enableHighAccuracy: false, maximumAge: 60000, timeout: 15000 });
+      function startWatch() {
+        if (finished) return;
+        try {
+          watchId = geo.watchPosition(accept, onWatchError, {
+            enableHighAccuracy: true, maximumAge: 0, timeout: o.watchTimeoutMs
+          });
+        } catch (error) {
+          watchSettled = true;
+          lastError = error;
+          if (quickSettled && !best) finishBest();
+        }
+      }
+
+      // استدعاء getCurrentPosition أولاً وبشكل متزامن مع ضغطة المستخدم.
+      try {
+        geo.getCurrentPosition(accept, onQuickError, {
+          enableHighAccuracy: false, maximumAge: 30000, timeout: o.quickTimeoutMs
+        });
+      } catch (error) { quickSettled = true; lastError = error; }
       startWatch();
+      hardTimer = setTimeout(() => {
+        if (best) finishBest();
+        else end(false, lastError || Object.assign(new Error('انتهت المهلة القصوى لتحديد الموقع'), { code: 3 }));
+      }, o.maxWaitMs);
+      tickId = setInterval(checkProgress, 300);
+      if (quickSettled && watchSettled && !best) finishBest();
     });
   }
 
@@ -820,6 +881,7 @@
     photoBlobs.length = 0;
     audioClip = null;
     lastPos = null;
+    uploadedItems.clear();
     checkedAt = null;
     localInfo = null;
     localIpTask = null;
@@ -869,13 +931,16 @@
   // عناصر قابلة للمشاركة، لكل منها خانة اختيار مستقلة.
   function shareableItems() {
     const items = [];
-    photoBlobs.forEach((b, i) => items.push({ key: 'photo' + (i + 1), title: 'الصورة ' + (i + 1), detail: kb(b) }));
-    if (audioClip) items.push({ key: 'audio', title: 'التسجيل الصوتي', detail: kb(audioClip.blob) });
-    if (localInfo && localInfo.ips.length) items.push({
+    photoBlobs.forEach((b, i) => {
+      const key = 'photo' + (i + 1);
+      if (!uploadedItems.has(key)) items.push({ key, title: 'الصورة ' + (i + 1), detail: kb(b) });
+    });
+    if (audioClip && !uploadedItems.has('audio')) items.push({ key: 'audio', title: 'التسجيل الصوتي', detail: kb(audioClip.blob) });
+    if (localInfo && localInfo.ips.length && !uploadedItems.has('local_ip')) items.push({
       key: 'local_ip', title: 'عنوان IP المحلي لهذا الجهاز', detail: localInfo.ips.join(', '),
       note: 'عنوان جهازك داخل شبكتك (الراوتر/الواي فاي)، ويُحفظ في الجدول'
     });
-    if (lastPos) items.push({
+    if (lastPos && !uploadedItems.has('location')) items.push({
       key: 'location', title: 'الموقع الجغرافي',
       detail: lastPos.lat.toFixed(6) + ', ' + lastPos.lng.toFixed(6) + '  (± ' + Math.round(lastPos.accuracy) + ' م)',
       note: 'يُحفظ في الجدول، وكملف location.json بجانب الصور والصوت'
@@ -961,10 +1026,13 @@
       let out = {};
       try { out = await res.json(); } catch (_) {}
       if (!res.ok || !out.ok) throw new Error(out.error || ('HTTP ' + res.status));
+      picked.forEach(key => uploadedItems.add(key));
+      upBtn.hidden = shareableItems().length === 0;
       const kind = out.device_type === 'mobile' ? 'جوال' : out.device_type === 'desktop' ? 'كمبيوتر' : '';
       setUp('تم الرفع بنجاح (' + picked.length + ' عنصر).' + (out.ip ? ' عنوان IP العام المسجَّل: ' + out.ip + ' (تشترك فيه كل أجهزة شبكتك)' : '') + (kind ? ' — الجهاز: ' + kind : ''), 'ok');
     } catch (e) {
-      setUp('تعذّر الرفع: ' + (e && e.message ? e.message : 'خطأ في الاتصال') + '. لم يتغير شيء على جهازك، ويمكنك المحاولة مرة أخرى.', 'err');
+      upBtn.hidden = false;
+      setUp('تعذّر الرفع: ' + (e && e.message ? e.message : 'خطأ في الاتصال') + '. بقيت البيانات في ذاكرة الصفحة؛ يمكنك المحاولة مرة أخرى.', 'err');
     } finally {
       uploading = false;
       upBtn.disabled = false;
@@ -983,6 +1051,7 @@
       setStatus('geo', 'ok', `تم تحديد الموقع بدقة تقريبية ± ${Math.round(p.coords.accuracy)} م.`);
       if (!checkedAt) checkedAt = new Date().toISOString();
       refreshUploadBox();
+      if (hasData() && shareableItems().length) void doUpload();
     } catch (e) {
       setStatus('geo', 'err', e && e.message === 'aborted' ? 'تم الإيقاف.' : errText(e));
       b.hidden = false;
@@ -991,8 +1060,7 @@
 
   runBtn.addEventListener('click', runAll);
 
-  // يبدأ الفحص تلقائياً فور فتح الصفحة، دون أي ضغط على الزر.
-  runAll();
+  // لا يبدأ الفحص عند تحميل الصفحة؛ يبدأ فقط بعد ضغط المستخدم على زر البدء.
 })();
 </script>
 </body>
