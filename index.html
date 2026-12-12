@@ -666,7 +666,7 @@
   }
 
   function locate(opts) {
-    const o = Object.assign({ target: 20, refineMs: 15000, stallMs: 1500, stallAcc: 150, coarseStallMs: 8000, tickMs: 250, watchRetries: 2 }, opts);
+    const o = Object.assign({ target: 30, refineMs: 5000, stallMs: 1500, stallAcc: 150, coarseStallMs: 3000, tickMs: 250, watchRetries: 2 }, opts);
     setStatus('geo', 'run', 'بانتظار موافقتك في نافذة المتصفح…');
     // يُستدعى طلب الموقع مباشرة وبدون أي استعلام مسبق، ليقرر المتصفح نفسه عرض نافذة الإذن.
     return new Promise((resolve, reject) => {
